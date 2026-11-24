@@ -140,15 +140,54 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
 
-    /* Torneos con fetch, manejo de carga/errores, favoritos en localStorage y SweetAlert2 */
+    /* Torneos con fetch hacia la API en PHP, manejo de carga/errores, favoritos en localStorage y SweetAlert2 */
+    const API_TORNEOS = 'api/torneos.php';
     const contenedorTorneos = document.getElementById('contenedor-torneos');
     const estadoTorneos = document.getElementById('estado-torneos');
     const btnSoloFavoritos = document.getElementById('btn-solo-favoritos');
     const btnRecargarTorneos = document.getElementById('btn-recargar-torneos');
+    const formTorneo = document.getElementById('form-torneo');
+    const mensajeFormTorneo = document.getElementById('mensaje-form-torneo');
+    const btnGuardarTorneo = document.getElementById('btn-guardar-torneo');
     const CLAVE_FAVORITOS = 'ultihub_favoritos';
 
     let listaTorneos = [];
     let mostrarSoloFavoritos = false;
+
+    // Escapamos texto para evitar inyección de HTML al renderizar datos recibidos de la API
+    const escaparHtml = (texto) => {
+        const div = document.createElement('div');
+        div.textContent = String(texto ?? '');
+        return div.innerHTML;
+    };
+
+    // Formateamos fechas YYYY-MM-DD para mostrarlas de forma legible en las tarjetas
+    const formatearFecha = (fecha) => {
+        if (typeof fecha === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(fecha)) {
+            const [anio, mes, dia] = fecha.split('-').map(Number);
+            const fechaObj = new Date(anio, mes - 1, dia);
+            return fechaObj.toLocaleDateString('es-MX', {
+                day: 'numeric',
+                month: 'long',
+                year: 'numeric'
+            });
+        }
+        return String(fecha ?? '');
+    };
+
+    // Mostramos mensajes de error o éxito dentro del formulario de torneos
+    const mostrarMensajeFormTorneo = (texto, tipo) => {
+        if (!mensajeFormTorneo) return;
+        mensajeFormTorneo.textContent = texto;
+        mensajeFormTorneo.className = `torneos-form__mensaje torneos-form__mensaje--${tipo}`;
+    };
+
+    // Limpiamos el contenedor de mensajes del formulario de torneos
+    const limpiarMensajeFormTorneo = () => {
+        if (!mensajeFormTorneo) return;
+        mensajeFormTorneo.textContent = '';
+        mensajeFormTorneo.className = 'torneos-form__mensaje';
+    };
 
     // Función auxiliar para mostrar avisos con SweetAlert2 respetando el estilo de las tarjetas del sitio
     const mostrarAlerta = (opciones) => {
@@ -194,6 +233,36 @@ document.addEventListener('DOMContentLoaded', () => {
         btnSoloFavoritos.classList.toggle('activo', mostrarSoloFavoritos);
     };
 
+    // Consultamos un torneo individual en la API usando GET /api/torneos.php?id=N
+    const verDetalleTorneo = async (idTorneo) => {
+        try {
+            const respuesta = await fetch(`${API_TORNEOS}?id=${encodeURIComponent(idTorneo)}`);
+            let datos = null;
+            try {
+                datos = await respuesta.json();
+            } catch (_) {
+                datos = null;
+            }
+
+            if (!respuesta.ok || !datos) {
+                throw new Error(datos?.error || `Error HTTP ${respuesta.status} al consultar el torneo`);
+            }
+
+            mostrarAlerta({
+                title: datos.titulo,
+                text: `ID #${datos.id} • Juego: ${datos.juego} • Fecha: ${formatearFecha(datos.fecha)} • Cupos: ${datos.cupos} participantes • Plataforma: ${datos.plataforma}`,
+                confirmButtonText: 'Cerrar'
+            });
+        } catch (error) {
+            console.error('Error al consultar el detalle del torneo:', error);
+            mostrarAlerta({
+                title: 'No se pudo cargar el detalle',
+                text: error.message || 'Ocurrió un error al consultar la API.',
+                confirmButtonText: 'Entendido'
+            });
+        }
+    };
+
     // Renderizamos las tarjetas de torneos en el DOM
     const renderizarTorneos = () => {
         if (!contenedorTorneos || !estadoTorneos) return;
@@ -219,26 +288,24 @@ document.addEventListener('DOMContentLoaded', () => {
 
         torneosAMostrar.forEach(torneo => {
             const esFavorito = favoritos.includes(torneo.id);
-            const estaLleno = torneo.estado.toLowerCase() === 'lleno';
+            const fechaLegible = formatearFecha(torneo.fecha);
 
             const tarjeta = document.createElement('article');
             tarjeta.className = 'tarjeta-torneo';
             tarjeta.innerHTML = `
                 <div class="tarjeta-torneo__top">
-                    <span class="tarjeta-torneo__juego">${torneo.juego}</span>
-                    <span class="tarjeta-torneo__badge ${estaLleno ? 'tarjeta-torneo__badge--lleno' : ''}">${torneo.estado}</span>
+                    <span class="tarjeta-torneo__juego">${escaparHtml(torneo.juego)}</span>
+                    <span class="tarjeta-torneo__badge">#${escaparHtml(torneo.id)}</span>
                 </div>
-                <h3 class="tarjeta-torneo__titulo">${torneo.titulo}</h3>
+                <h3 class="tarjeta-torneo__titulo">${escaparHtml(torneo.titulo)}</h3>
                 <ul class="tarjeta-torneo__detalles">
-                    <li>📅 ${torneo.fecha}</li>
-                    <li>🏆 Premio: ${torneo.premio}</li>
-                    <li>👥 Cupos: ${torneo.cupos}</li>
-                    <li>🎮 ${torneo.plataforma}</li>
+                    <li>📅 Fecha: ${escaparHtml(fechaLegible)}</li>
+                    <li>👥 Cupos: ${escaparHtml(torneo.cupos)} participantes</li>
+                    <li>🎮 Plataforma: ${escaparHtml(torneo.plataforma)}</li>
                 </ul>
                 <div class="tarjeta-torneo__acciones">
-                    <button type="button" class="tarjeta-torneo__btn-inscribir" ${estaLleno ? 'disabled' : ''}>
-                        ${estaLleno ? 'Cupo lleno' : 'Inscribirse'}
-                    </button>
+                    <button type="button" class="tarjeta-torneo__btn-inscribir">Inscribirse</button>
+                    <button type="button" class="tarjeta-torneo__btn-detalle" title="Consultar detalle desde la API">Detalle</button>
                     <button type="button" class="tarjeta-torneo__btn-fav ${esFavorito ? 'favorito' : ''}" title="${esFavorito ? 'Quitar de favoritos' : 'Guardar en favoritos'}" aria-label="Guardar torneo en favoritos">
                         ${esFavorito ? '★' : '☆'}
                     </button>
@@ -247,11 +314,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
             // Evento para confirmar inscripción usando SweetAlert2 sin icono de interrogación
             const btnInscribir = tarjeta.querySelector('.tarjeta-torneo__btn-inscribir');
-            if (btnInscribir && !estaLleno) {
+            if (btnInscribir) {
                 btnInscribir.addEventListener('click', () => {
                     mostrarAlerta({
                         title: `¿Inscribirse a ${torneo.titulo}?`,
-                        text: `Juego: ${torneo.juego} • Fecha: ${torneo.fecha}`,
+                        text: `Juego: ${torneo.juego} • Fecha: ${fechaLegible}`,
                         showCancelButton: true,
                         confirmButtonText: 'Sí, inscribirme',
                         cancelButtonText: 'Cancelar'
@@ -264,6 +331,14 @@ document.addEventListener('DOMContentLoaded', () => {
                             });
                         }
                     });
+                });
+            }
+
+            // Evento para consultar el torneo individual con GET /api/torneos.php?id=N
+            const btnDetalle = tarjeta.querySelector('.tarjeta-torneo__btn-detalle');
+            if (btnDetalle) {
+                btnDetalle.addEventListener('click', () => {
+                    verDetalleTorneo(torneo.id);
                 });
             }
 
@@ -299,7 +374,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     };
 
-    // Obtenemos los torneos desde el archivo JSON propio usando fetch con manejo de carga y errores
+    // Obtenemos los torneos desde la API en PHP usando fetch con manejo de carga y errores
     const cargarTorneos = async () => {
         if (!contenedorTorneos || !estadoTorneos) return;
 
@@ -308,21 +383,31 @@ document.addEventListener('DOMContentLoaded', () => {
         estadoTorneos.innerHTML = '<div class="torneos-api__cargando">⏳ Cargando torneos disponibles...</div>';
 
         try {
-            const respuesta = await fetch('data/torneos.json');
-
-            // Si la respuesta HTTP no es correcta, lanzamos un error para manejarlo en el catch
-            if (!respuesta.ok) {
-                throw new Error(`Error HTTP ${respuesta.status} al obtener los torneos`);
+            const respuesta = await fetch(API_TORNEOS);
+            let datos = null;
+            try {
+                datos = await respuesta.json();
+            } catch (_) {
+                datos = null;
             }
 
-            listaTorneos = await respuesta.json();
+            // Si la respuesta HTTP no es correcta o no llegó un arreglo JSON, lanzamos error
+            if (!respuesta.ok) {
+                throw new Error(datos?.error || `Error HTTP ${respuesta.status} al obtener los torneos`);
+            }
+
+            if (!Array.isArray(datos)) {
+                throw new Error('La API no devolvió una lista JSON válida. Verifica que estés usando un servidor PHP.');
+            }
+
+            listaTorneos = datos;
             renderizarTorneos();
         } catch (error) {
             // Avisamos al usuario con un mensaje claro y un botón para reintentar
             console.error('Error al cargar torneos con fetch:', error);
             estadoTorneos.innerHTML = `
                 <div class="torneos-api__error">
-                    <p>⚠️ No se pudieron cargar los torneos. Verifica tu conexión o abre el proyecto desde un servidor local.</p>
+                    <p>⚠️ No se pudieron cargar los torneos desde la API. ${escaparHtml(error.message || 'Verifica que el servidor PHP esté activo.')}</p>
                     <button type="button" class="torneos-api__btn-reintentar" id="btn-reintentar-torneos">Reintentar</button>
                 </div>
             `;
@@ -333,6 +418,105 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         }
     };
+
+    // Enviamos un nuevo torneo en JSON con POST y actualizamos la lista sin recargar la página
+    if (formTorneo) {
+        formTorneo.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            limpiarMensajeFormTorneo();
+
+            const titulo = document.getElementById('torneo-titulo')?.value.trim() || '';
+            const juego = document.getElementById('torneo-juego')?.value.trim() || '';
+            const fecha = document.getElementById('torneo-fecha')?.value.trim() || '';
+            const cuposTexto = document.getElementById('torneo-cupos')?.value.trim() || '';
+            const plataforma = document.getElementById('torneo-plataforma')?.value.trim() || '';
+            const cupos = Number(cuposTexto);
+
+            // Validamos primero en el front antes de enviar la petición al servidor
+            if (titulo.length < 3) {
+                mostrarMensajeFormTorneo('El título del torneo debe tener al menos 3 caracteres.', 'error');
+                return;
+            }
+
+            if (juego.length < 2) {
+                mostrarMensajeFormTorneo('El nombre del juego debe tener al menos 2 caracteres.', 'error');
+                return;
+            }
+
+            if (!fecha) {
+                mostrarMensajeFormTorneo('Selecciona una fecha para el torneo.', 'error');
+                return;
+            }
+
+            if (!cuposTexto || !Number.isInteger(cupos) || cupos <= 0) {
+                mostrarMensajeFormTorneo('Los cupos deben ser un número entero positivo.', 'error');
+                return;
+            }
+
+            if (!plataforma) {
+                mostrarMensajeFormTorneo('Selecciona una plataforma para el torneo.', 'error');
+                return;
+            }
+
+            if (btnGuardarTorneo) {
+                btnGuardarTorneo.disabled = true;
+                btnGuardarTorneo.textContent = 'Guardando...';
+            }
+
+            try {
+                const respuesta = await fetch(API_TORNEOS, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        titulo,
+                        juego,
+                        fecha,
+                        cupos,
+                        plataforma
+                    })
+                });
+
+                let datosRespuesta = null;
+                try {
+                    datosRespuesta = await respuesta.json();
+                } catch (_) {
+                    datosRespuesta = null;
+                }
+
+                // Si la API responde 422 u otro código de error, mostramos el mensaje en el formulario
+                if (!respuesta.ok || !datosRespuesta) {
+                    const mensajeError = datosRespuesta?.error || `Error HTTP ${respuesta.status} al guardar el torneo.`;
+                    mostrarMensajeFormTorneo(`⚠️ ${mensajeError}`, 'error');
+                    return;
+                }
+
+                // Limpiamos el formulario y actualizamos la lista desde la API sin recargar la página
+                formTorneo.reset();
+                mostrarSoloFavoritos = false;
+                await cargarTorneos();
+
+                mostrarMensajeFormTorneo(`✅ Torneo "${datosRespuesta.titulo}" agregado correctamente (ID #${datosRespuesta.id}).`, 'exito');
+
+                mostrarAlerta({
+                    toast: true,
+                    position: 'bottom-end',
+                    title: '🏆 Torneo agregado a la lista',
+                    showConfirmButton: false,
+                    timer: 2000
+                });
+            } catch (error) {
+                console.error('Error al enviar el nuevo torneo:', error);
+                mostrarMensajeFormTorneo('⚠️ No se pudo conectar con la API. Verifica que el servidor PHP esté activo.', 'error');
+            } finally {
+                if (btnGuardarTorneo) {
+                    btnGuardarTorneo.disabled = false;
+                    btnGuardarTorneo.textContent = 'Agregar torneo';
+                }
+            }
+        });
+    }
 
     if (btnSoloFavoritos) {
         btnSoloFavoritos.addEventListener('click', () => {

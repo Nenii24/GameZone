@@ -177,7 +177,7 @@
             </div>
         </article>
 
-        <!-- Sección de torneos cargados dinámicamente con fetch desde JSON propio -->
+        <!-- Sección de torneos cargados dinámicamente con fetch desde la API en PHP -->
         <section class="torneos-api" id="torneos-disponibles">
             <div class="torneos-api__cabecera">
                 <h2 class="torneos-api__titulo">Torneos Disponibles</h2>
@@ -192,6 +192,54 @@
 
             <!-- Contenedor donde se renderizan las tarjetas obtenidas con fetch -->
             <div class="torneos-api__grid" id="contenedor-torneos"></div>
+
+            <!-- Formulario para agregar un nuevo torneo mediante POST en formato JSON -->
+            <div class="torneos-form-card">
+                <h3 class="torneos-form-card__titulo">Agregar nuevo torneo</h3>
+                <p class="torneos-form-card__subtitulo">Completa los datos para registrar un torneo y actualizar la lista al instante.</p>
+
+                <form class="torneos-form" id="form-torneo" novalidate>
+                    <div class="torneos-form__grid">
+                        <div class="torneos-form__campo">
+                            <label for="torneo-titulo">Título del torneo</label>
+                            <input type="text" id="torneo-titulo" name="titulo" placeholder="Ej. Copa Apex Legends" minlength="3" required>
+                        </div>
+
+                        <div class="torneos-form__campo">
+                            <label for="torneo-juego">Juego</label>
+                            <input type="text" id="torneo-juego" name="juego" placeholder="Ej. Apex Legends" minlength="2" required>
+                        </div>
+
+                        <div class="torneos-form__campo">
+                            <label for="torneo-fecha">Fecha</label>
+                            <input type="date" id="torneo-fecha" name="fecha" required>
+                        </div>
+
+                        <div class="torneos-form__campo">
+                            <label for="torneo-cupos">Cupos disponibles</label>
+                            <input type="number" id="torneo-cupos" name="cupos" placeholder="Ej. 32" min="1" step="1" required>
+                        </div>
+
+                        <div class="torneos-form__campo">
+                            <label for="torneo-plataforma">Plataforma</label>
+                            <select id="torneo-plataforma" name="plataforma" required>
+                                <option value="">Selecciona una plataforma</option>
+                                <option value="PC">PC</option>
+                                <option value="Consolas">Consolas</option>
+                                <option value="PC / Consolas">PC / Consolas</option>
+                                <option value="Crossplay">Crossplay</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Contenedor para mensajes de error o confirmación del formulario -->
+                    <div class="torneos-form__mensaje" id="mensaje-form-torneo" aria-live="polite"></div>
+
+                    <div class="torneos-form__acciones">
+                        <button type="submit" class="torneos-form__btn" id="btn-guardar-torneo">Agregar torneo</button>
+                    </div>
+                </form>
+            </div>
         </section>
 
         <section class="comunidad" id="comunidad">
