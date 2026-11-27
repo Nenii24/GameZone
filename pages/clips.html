@@ -5,26 +5,152 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>UltiHub - Clips</title>
+    <link rel="stylesheet" href="../css/style.css">
+    <link href="https://fonts.cdnfonts.com/css/tahoma" rel="stylesheet">
+    <link href="https://fonts.cdnfonts.com/css/helvetica-neue-5" rel="stylesheet">
 </head>
 
-<body>
-    <header>
-        <h2>Clips</h2>
+<body class="modo-oscuro">
+    <header class="inicio" id="inicio">
+        <div class="left">
+            <button class="btn-hamburguesa" id="btn-hamburguesa" aria-label="Abrir o cerrar menú" title="Menú">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+            <a href="../index.html" title="Ir a Inicio">
+                <img class="header__logo" src="../assets/img/logotipo-ultihub-sin-fondo.svg" alt="Logo UltiHub" width="130" loading="lazy">
+            </a>
+            <div>
+                <h1>Clips de la Comunidad 🎬</h1>
+                <h2>Sube tus mejores jugadas directamente a la página</h2>
+            </div>
+        </div>
+
+        <div class="header__movil">
+            <button class="btn-tema header__btn-tema" id="btn-tema-movil" aria-label="Cambiar tema">
+                <span class="btn-tema__icono">☀️</span>
+            </button>
+            <div id="acciones-sesion-movil">
+                <a href="login.html" class="header__login">Iniciar sesión</a>
+            </div>
+        </div>
+
+        <search class="right">
+            <input class="inicio__busqueda" size="40" type="text" id="busqueda-clips" placeholder="🔍 Buscar clips por título, juego o autor..." />
+            <button class="btn-tema inicio__btn-tema" id="btn-tema" aria-label="Cambiar tema">
+                <span class="btn-tema__icono">☀️</span>
+                <span class="btn-tema__texto">Modo Claro</span>
+            </button>
+            <div class="acciones-sesion" id="acciones-sesion">
+                <a href="login.html" class="inicio__btn">Iniciar sesión</a>
+                <a href="registro.html" class="inicio__btn">Registrarse</a>
+            </div>
+        </search>
     </header>
-    <hr>
-    <aside>
-        <img src="/assets/img/left joycon.png" alt="icon left joycon" width="30" height="60">
-        <h1>ULTI<p>HUB</p></h1>
-        <img src="/assets/img/Right joycon.png" alt="icon right joycon" width="30" height="60">
-        <ul>
-            <li><a href="/index.html" title="Ir al Inicio">Inicio</a></li>
-            <li><a href="/pages/torneos.html" title="Ir a la sección de Torneos">Torneos</a></li>
-            <li><a href="/pages/ranking.html" title="Ir a la sección de Ranking">Ranking</a></li>
-            <li><a href="/pages/calendario.html" title="Ir al Calendario">Calendario</a></li>
-            <li><a href="/pages/comunidad.html" title="Ir a la sección de Comunidad">Comunidad</a></li>
-            <li><a href="/pages/clips.html" title="Ir a la sección de Clips">Clips</a></li>
-            <li><a href="/pages/ajustes.html" title="Ir a los Ajustes">Ajustes</a></li>
+
+    <nav class="barra-lateral" aria-label="Navegación principal">
+        <ul class="barra-lateral_menu">
+            <li class="barra-lateral__item">
+                <a href="../index.html" title="Inicio">
+                    <img src="../assets/icons/hogar.svg" alt="Inicio">
+                    <span>Inicio</span>
+                </a>
+            </li>
+            <li class="barra-lateral__item">
+                <a href="torneos.html" title="Torneos">
+                    <img src="../assets/icons/trofeo.svg" alt="Torneos">
+                    <span>Torneos</span>
+                </a>
+            </li>
+            <li class="barra-lateral__item barra-lateral__item--activo">
+                <a href="clips.html" title="Clips">
+                    <img src="../assets/icons/video-camara-alt.svg" alt="Clips">
+                    <span>Clips</span>
+                </a>
+            </li>
+            <li class="barra-lateral__item">
+                <a href="amigos.html" title="Amigos">
+                    <img src="../assets/icons/usuarios-alt.svg" alt="Amigos">
+                    <span>Amigos</span>
+                </a>
+            </li>
+            <li class="barra-lateral__item">
+                <a href="ajustes.html" title="Ajustes">
+                    <img src="../assets/icons/ajustes.svg" alt="Ajustes">
+                    <span>Ajustes</span>
+                </a>
+            </li>
         </ul>
-    </aside>
+    </nav>
+
+    <main>
+        <!-- Formulario para subir un video directamente al servidor -->
+        <section class="torneos-form-card">
+            <h2 class="torneos-form-card__titulo">Subir nuevo clip de video</h2>
+            <p class="torneos-form-card__subtitulo">Selecciona un archivo de video (.mp4 o .webm, máximo 15 MB) para publicarlo en UltiHub.</p>
+
+            <form class="torneos-form" id="form-clip" enctype="multipart/form-data" novalidate>
+                <div class="torneos-form__grid">
+                    <div class="torneos-form__campo">
+                        <label for="clip-titulo">Título del clip</label>
+                        <input type="text" id="clip-titulo" name="titulo" placeholder="Ej. Clutch 1v4 en Valorant" required>
+                    </div>
+
+                    <div class="torneos-form__campo">
+                        <label for="clip-juego">Juego</label>
+                        <input type="text" id="clip-juego" name="juego" placeholder="Ej. Valorant" required>
+                    </div>
+
+                    <div class="torneos-form__campo">
+                        <label for="clip-categoria">Categoría</label>
+                        <select id="clip-categoria" name="categoria">
+                            <option value="Clips">Clips</option>
+                            <option value="Esports">Esports</option>
+                            <option value="Destacados">Destacados</option>
+                        </select>
+                    </div>
+
+                    <div class="torneos-form__campo">
+                        <label for="clip-video">Archivo de video (.mp4 o .webm)</label>
+                        <input type="file" id="clip-video" name="video" accept="video/mp4,video/webm" required>
+                    </div>
+                </div>
+
+                <div class="torneos-form__campo">
+                    <label for="clip-descripcion">Descripción</label>
+                    <textarea id="clip-descripcion" name="descripcion" placeholder="Cuéntanos qué pasó en esta jugada..." required></textarea>
+                </div>
+
+                <div class="torneos-form__mensaje" id="mensaje-form-clip" aria-live="polite"></div>
+
+                <div class="torneos-form__acciones">
+                    <button type="submit" class="torneos-form__btn" id="btn-subir-clip">Publicar clip</button>
+                </div>
+            </form>
+        </section>
+
+        <!-- Galería de clips -->
+        <section class="comunidad">
+            <h2 class="comunidad__titulo">Galería de Clips</h2>
+            <nav class="comunidad__navegacion" id="filtros-clips">
+                <button type="button" class="comunidad__btn comunidad__btn--activo" data-categoria="Todos">Todos</button>
+                <button type="button" class="comunidad__btn" data-categoria="Clips">Clips</button>
+                <button type="button" class="comunidad__btn" data-categoria="Esports">Esports</button>
+                <button type="button" class="comunidad__btn" data-categoria="Destacados">Destacados</button>
+            </nav>
+
+            <div class="torneos-api__estado" id="estado-clips" aria-live="polite"></div>
+            <div class="comunidad__tarjetas" id="contenedor-clips"></div>
+        </section>
+    </main>
+
+    <footer>
+        <p>© GameZone / UltiHub 2026 - Proyecto Final de Programación Web - DASC</p>
+    </footer>
+
+    <script src="../assets/vendor/sweetalert2.all.min.js" defer></script>
+    <script type="module" src="../js/clips.js"></script>
 </body>
+
 </html>

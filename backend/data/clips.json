@@ -1,0 +1,38 @@
+[
+    {
+        "id": 3,
+        "titulo": "Fortnite - Victoria Magistral",
+        "descripcion": "Solo vs Squads en los círculos finales sin construcción.",
+        "juego": "Fortnite",
+        "categoria": "Destacados",
+        "autor": "ProGamer#77",
+        "video_url": "",
+        "vistas": 950,
+        "likes": 216,
+        "fecha_creacion": "2026-10-20"
+    },
+    {
+        "id": 2,
+        "titulo": "Overwatch 2 - Clutch con Juno",
+        "descripcion": "Partida de torneo semanal en tiempo extra salvando el punto.",
+        "juego": "Overwatch 2",
+        "categoria": "Esports",
+        "autor": "Valkyrie#102",
+        "video_url": "",
+        "vistas": 2810,
+        "likes": 612,
+        "fecha_creacion": "2026-10-19"
+    },
+    {
+        "id": 1,
+        "titulo": "ACE ÉPICO en Valorant",
+        "descripcion": "Ronda decisiva 1 vs 5 defendiendo sitio A con Vandal.",
+        "juego": "Valorant",
+        "categoria": "Clips",
+        "autor": "Player#0001",
+        "video_url": "",
+        "vistas": 1520,
+        "likes": 340,
+        "fecha_creacion": "2026-10-18"
+    }
+]

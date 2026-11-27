@@ -1,0 +1,78 @@
+[
+    {
+        "id": 1,
+        "nombre": "Administrador",
+        "apellido": "UltiHub",
+        "edad": 22,
+        "nacionalidad": "México",
+        "sexo": "otro",
+        "gamertag": "AdminUltiHub",
+        "correo": "admin@ultihub.com",
+        "password_hash": "$2y$12$xOyO7UMoH\/kEgLSKT4.G7OSP34LWB.I1YIkT1bDrIHYhD3B84IXDe",
+        "plataforma": "pc",
+        "generos": [
+            "shooter",
+            "accion"
+        ],
+        "rol": "admin",
+        "estado": "En línea",
+        "juego_actual": "Administrando torneos"
+    },
+    {
+        "id": 2,
+        "nombre": "Diego",
+        "apellido": "Reyes",
+        "edad": 21,
+        "nacionalidad": "México",
+        "sexo": "masculino",
+        "gamertag": "Player#0001",
+        "correo": "diego@ultihub.com",
+        "password_hash": "$2y$12$82J2bJzuHHb2EZ308i5eP.MP4tK0tb3NJru\/lleXoSaaaAFzNqDGa",
+        "plataforma": "pc",
+        "generos": [
+            "shooter",
+            "rpg"
+        ],
+        "rol": "usuario",
+        "estado": "En línea",
+        "juego_actual": "Valorant"
+    },
+    {
+        "id": 3,
+        "nombre": "Ceyla",
+        "apellido": "Mendoza",
+        "edad": 20,
+        "nacionalidad": "México",
+        "sexo": "femenino",
+        "gamertag": "Valkyrie#102",
+        "correo": "ceyla@ultihub.com",
+        "password_hash": "$2y$12$BhTo8Pmnaj7ExXCGRcU8jeOkP9OdALCH6cvcQ5azxgkmvhAIf7fL6",
+        "plataforma": "playstation",
+        "generos": [
+            "accion",
+            "pelea"
+        ],
+        "rol": "usuario",
+        "estado": "En partida",
+        "juego_actual": "Overwatch 2"
+    },
+    {
+        "id": 4,
+        "nombre": "Erandeni",
+        "apellido": "López",
+        "edad": 21,
+        "nacionalidad": "México",
+        "sexo": "femenino",
+        "gamertag": "ProGamer#77",
+        "correo": "erandeni@ultihub.com",
+        "password_hash": "$2y$12$HaDQJuIKNw3Tc4wp\/NaHyuRK6bavfNSIyE6rv6CcXN3PCuIH.r5Ri",
+        "plataforma": "switch",
+        "generos": [
+            "plataformeros",
+            "ritmo"
+        ],
+        "rol": "usuario",
+        "estado": "Desconectado",
+        "juego_actual": "Fortnite"
+    }
+]

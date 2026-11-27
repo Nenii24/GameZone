@@ -4,98 +4,86 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>UltiHub - Tu red social para gamers</title>
-    <meta name="description" content="UltiHub es la red social para gamers donde puedes compartir tus partidas, torneos y clips. Únete a nuestra comunidad.">
+    <title>UltiHub - Tu plataforma para gamers</title>
+    <meta name="description" content="UltiHub es la plataforma gamer para descubrir torneos, subir clips de tus partidas y conectar con amigos.">
 
     <link rel="stylesheet" href="css/style.css">
     <link href="https://fonts.cdnfonts.com/css/tahoma" rel="stylesheet">
     <link href="https://fonts.cdnfonts.com/css/helvetica-neue-5" rel="stylesheet">
 </head>
 
-<!-- Modo oscuro -->
 <body class="modo-oscuro">
-    <!-- Grid Area: header -->
+    <!-- Cabecera global -->
     <header class="inicio" id="inicio">
         <div class="left">
-            <!-- Menu hamburguesa con classList.toggle -->
             <button class="btn-hamburguesa" id="btn-hamburguesa" aria-label="Abrir o cerrar menú" title="Menú">
                 <span></span>
                 <span></span>
                 <span></span>
             </button>
 
-            <img class="header__logo" src="assets/img/logotipo-ultihub-sin-fondo.svg" alt="logo-ultihub" width="130" loading="lazy">
+            <a href="index.html" title="Ir a Inicio">
+                <img class="header__logo" src="assets/img/logotipo-ultihub-sin-fondo.svg" alt="Logo UltiHub" width="130" loading="lazy">
+            </a>
             <div>
-                <h1>¡Bienvenido, a UltiHub!👋</h1>
+                <h1>¡Bienvenido a UltiHub! 👋</h1>
                 <h2>¿Listo para jugar y compartir?</h2>
             </div>
         </div>
 
         <div class="header__movil">
-            <!--Modo oscuro para moviles -->
             <button class="btn-tema header__btn-tema" id="btn-tema-movil" aria-label="Cambiar a modo claro" title="Cambiar a modo claro">
                 <span class="btn-tema__icono">☀️</span>
             </button>
-            <button class="header__login">Iniciar sesión</button>
+            <div id="acciones-sesion-movil">
+                <a href="pages/login.html" class="header__login">Iniciar sesión</a>
+            </div>
         </div>
-        
+
         <search class="right">
-            <!-- Filtrador usando el input buscar -->
-            <input class="inicio__busqueda" size="40" type="text" id="busqueda" placeholder="🔍 Buscar partidas, torneos, clips..." />
-            
-            <!--Boton para alternar modo claro/oscuro en pantallas de escritorio -->
+            <input class="inicio__busqueda" size="40" type="text" id="busqueda" placeholder="🔍 Buscar torneos o clips..." />
+
             <button class="btn-tema inicio__btn-tema" id="btn-tema" aria-label="Cambiar a modo claro" title="Cambiar a modo claro">
                 <span class="btn-tema__icono">☀️</span>
                 <span class="btn-tema__texto">Modo Claro</span>
             </button>
 
-            <button class="inicio__btn">Iniciar sesión</button>
-            <button class="inicio__btn"><a href="/pages/registro.html">Registrarse</a></button>
+            <div class="acciones-sesion" id="acciones-sesion">
+                <a href="pages/login.html" class="inicio__btn">Iniciar sesión</a>
+                <a href="pages/registro.html" class="inicio__btn">Registrarse</a>
+            </div>
         </search>
     </header>
 
-    <!-- Grid Area: sidebar -->
-    <!-- Menú responsivo: en móvil en escritorio se integra en el layout o se colapsa -->
-    <nav class="barra-lateral">
+    <!-- Menú lateral responsivo (Inicio, Torneos, Clips, Amigos, Ajustes) -->
+    <nav class="barra-lateral" aria-label="Navegación principal">
         <ul class="barra-lateral_menu">
             <li class="barra-lateral__item barra-lateral__item--activo">
-                <a href="/index.html" title="Inicio">
+                <a href="index.html" title="Inicio">
                     <img src="assets/icons/hogar.svg" alt="Inicio">
                     <span>Inicio</span>
                 </a>
             </li>
             <li class="barra-lateral__item">
-                <a href="/pages/torneos.html" title="Torneos">
+                <a href="pages/torneos.html" title="Torneos">
                     <img src="assets/icons/trofeo.svg" alt="Torneos">
                     <span>Torneos</span>
                 </a>
             </li>
             <li class="barra-lateral__item">
-                <a href="/pages/ranking.html" title="Ranking">
-                    <img src="assets/icons/chat-flecha-crecer.svg" alt="Ranking">
-                    <span>Ranking</span>
-                </a>
-            </li>
-            <li class="barra-lateral__item barra-lateral__item--extra">
-                <a href="/pages/calendario.html" title="Calendario">
-                    <img src="assets/icons/lineas-de-calendario.svg" alt="Calendario">
-                    <span>Calendario</span>
-                </a>
-            </li>
-            <li class="barra-lateral__item">
-                <a href="/pages/comunidad.html" title="Comunidad">
-                    <img src="assets/icons/usuarios-alt.svg" alt="Comunidad">
-                    <span>Comunidad</span>
-                </a>
-            </li>
-            <li class="barra-lateral__item barra-lateral__item--extra">
-                <a href="/pages/clips.html" title="Clips">
+                <a href="pages/clips.html" title="Clips">
                     <img src="assets/icons/video-camara-alt.svg" alt="Clips">
                     <span>Clips</span>
                 </a>
             </li>
-            <li class="barra-lateral__item barra-lateral__item--extra">
-                <a href="/pages/ajustes.html" title="Ajustes">
+            <li class="barra-lateral__item">
+                <a href="pages/amigos.html" title="Amigos">
+                    <img src="assets/icons/usuarios-alt.svg" alt="Amigos">
+                    <span>Amigos</span>
+                </a>
+            </li>
+            <li class="barra-lateral__item">
+                <a href="pages/ajustes.html" title="Ajustes">
                     <img src="assets/icons/ajustes.svg" alt="Ajustes">
                     <span>Ajustes</span>
                 </a>
@@ -103,346 +91,96 @@
         </ul>
     </nav>
 
-    <!-- Grid Area: main -->
+    <!-- Contenido principal -->
     <main>
+        <!-- Torneo destacado -->
         <article class="noticias-destacadas">
-
-            <div class="noticias-destacadas__tag">Noticias Destacadas</div>
+            <div class="noticias-destacadas__tag">Torneo Destacado</div>
 
             <div class="noticias-destacadas__contenido">
                 <div class="noticias-destacadas__imagen-container">
                     <div class="noticias-destacadas__placeholder-img">
-                        <img src="assets/img/over.jpg" alt="Overwatch semanal">
+                        <img src="assets/img/over.jpg" alt="Overwatch Weekly Tournament">
                     </div>
                 </div>
 
                 <div class="noticias-destacadas__info">
-                    <h2 class="noticias-destacadas__titulo">Overwatch weekly tournament</h2>
-                    <p class="noticias-destacadas__subtitulo">Torneo semanal de overwatch</p>
+                    <h2 class="noticias-destacadas__titulo">Overwatch Weekly Tournament</h2>
+                    <p class="noticias-destacadas__subtitulo">Torneo semanal competitivo abierto a la comunidad</p>
 
                     <div class="noticias-destacadas__detalles">
-                        <!-- Columna: Fecha y Participantes -->
                         <div class="noticias-destacadas__meta">
                             <div class="meta-item">
-                                <svg class="meta-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                    <img src="assets/icons/lineas-de-calendario.svg" alt="Calendario" width="24" height="24">
-                                </svg>
+                                <img class="meta-icon" src="assets/icons/lineas-de-calendario.svg" alt="Fecha" width="24" height="24">
                                 <time datetime="2026-10-21T15:00">21 Octubre - 15:00 hr</time>
                             </div>
 
                             <div class="meta-item">
-                                <svg class="meta-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                    <img src="assets/icons/usuarios-alt.svg" alt="Participantes" width="24" height="24">
-                                </svg>
-                                <span>10/20 participantes</span>
+                                <img class="meta-icon" src="assets/icons/usuarios-alt.svg" alt="Participantes" width="24" height="24">
+                                <span>20 cupos disponibles</span>
                             </div>
                         </div>
 
-                        <!-- Columna: Plataformas -->
                         <div class="noticias-destacadas__plataformas">
                             <span class="plataformas-label">Plataformas:</span>
                             <div class="plataformas-iconos">
-                                <!-- PC / Mouse -->
-                                <svg class="plat-icon" viewBox="0 0 24 24" fill="currentColor" title="PC">
-                                    <img src="assets/icons/pc.svg" alt="PC" width="24" height="24">
-                                </svg>
-                                <!-- Xbox -->
-                                <svg class="plat-icon" viewBox="0 0 24 24" fill="currentColor" title="Xbox">
-                                    <img src="assets/icons/xbox.svg" alt="Xbox" width="24" height="24">
-                                </svg>
-                                <!-- PlayStation -->
-                                <svg class="plat-icon" viewBox="0 0 24 24" fill="currentColor" title="PlayStation">
-                                    <img src="assets/icons/play.svg" alt="PlayStation" width="24" height="24">
-                                </svg>
-                                <svg class="plat-icon" viewBox="0 0 24 24" fill="currentColor" title="Nintendo">
-                                    <img src="assets/icons/nintendo.svg" alt="Nintendo" width="24" height="24">
-                                </svg>
+                                <img class="plat-icon" src="assets/icons/pc.svg" alt="PC" title="PC" width="24" height="24">
+                                <img class="plat-icon" src="assets/icons/xbox.svg" alt="Xbox" title="Xbox" width="24" height="24">
+                                <img class="plat-icon" src="assets/icons/play.svg" alt="PlayStation" title="PlayStation" width="24" height="24">
+                                <img class="plat-icon" src="assets/icons/nintendo.svg" alt="Nintendo" title="Nintendo" width="24" height="24">
                             </div>
                         </div>
                     </div>
 
                     <div class="noticias-destacadas__accion">
-                        <button class="noticias-destacadas__btn">Inscribirse</button>
+                        <a href="pages/detalle.html?tipo=torneo&id=1" class="noticias-destacadas__btn">Ver detalles e inscribirse</a>
                     </div>
                 </div>
             </div>
-
-            <!-- Paginación de carrusel inferior -->
-            <div class="noticias-destacadas__puntos">
-                <span class="punto"></span>
-                <span class="punto"></span>
-                <span class="punto punto--activo"></span>
-                <span class="punto"></span>
-                <span class="punto"></span>
-            </div>
         </article>
 
-        <!-- Sección de torneos cargados dinámicamente con fetch desde la API en PHP -->
+        <!-- Módulo 1 dinámico: Torneos cargados con fetch desde api/torneos.php -->
         <section class="torneos-api" id="torneos-disponibles">
             <div class="torneos-api__cabecera">
                 <h2 class="torneos-api__titulo">Torneos Disponibles</h2>
                 <div class="torneos-api__controles">
                     <button type="button" class="torneos-api__btn-filtro" id="btn-solo-favoritos">★ Favoritos (0)</button>
                     <button type="button" class="torneos-api__btn-recargar" id="btn-recargar-torneos" title="Recargar torneos">↻ Actualizar</button>
+                    <a href="pages/torneos.html" class="torneos-api__btn-recargar">Ver todos →</a>
                 </div>
             </div>
 
-            <!-- Contenedor para mensajes de carga o error durante la petición fetch -->
             <div class="torneos-api__estado" id="estado-torneos" aria-live="polite"></div>
-
-            <!-- Contenedor donde se renderizan las tarjetas obtenidas con fetch -->
             <div class="torneos-api__grid" id="contenedor-torneos"></div>
-
-            <!-- Formulario para agregar un nuevo torneo mediante POST en formato JSON -->
-            <div class="torneos-form-card">
-                <h3 class="torneos-form-card__titulo">Agregar nuevo torneo</h3>
-                <p class="torneos-form-card__subtitulo">Completa los datos para registrar un torneo y actualizar la lista al instante.</p>
-
-                <form class="torneos-form" id="form-torneo" novalidate>
-                    <div class="torneos-form__grid">
-                        <div class="torneos-form__campo">
-                            <label for="torneo-titulo">Título del torneo</label>
-                            <input type="text" id="torneo-titulo" name="titulo" placeholder="Ej. Copa Apex Legends" minlength="3" required>
-                        </div>
-
-                        <div class="torneos-form__campo">
-                            <label for="torneo-juego">Juego</label>
-                            <input type="text" id="torneo-juego" name="juego" placeholder="Ej. Apex Legends" minlength="2" required>
-                        </div>
-
-                        <div class="torneos-form__campo">
-                            <label for="torneo-fecha">Fecha</label>
-                            <input type="date" id="torneo-fecha" name="fecha" required>
-                        </div>
-
-                        <div class="torneos-form__campo">
-                            <label for="torneo-cupos">Cupos disponibles</label>
-                            <input type="number" id="torneo-cupos" name="cupos" placeholder="Ej. 32" min="1" step="1" required>
-                        </div>
-
-                        <div class="torneos-form__campo">
-                            <label for="torneo-plataforma">Plataforma</label>
-                            <select id="torneo-plataforma" name="plataforma" required>
-                                <option value="">Selecciona una plataforma</option>
-                                <option value="PC">PC</option>
-                                <option value="Consolas">Consolas</option>
-                                <option value="PC / Consolas">PC / Consolas</option>
-                                <option value="Crossplay">Crossplay</option>
-                            </select>
-                        </div>
-                    </div>
-
-                    <!-- Contenedor para mensajes de error o confirmación del formulario -->
-                    <div class="torneos-form__mensaje" id="mensaje-form-torneo" aria-live="polite"></div>
-
-                    <div class="torneos-form__acciones">
-                        <button type="submit" class="torneos-form__btn" id="btn-guardar-torneo">Agregar torneo</button>
-                    </div>
-                </form>
-            </div>
         </section>
 
-        <section class="comunidad" id="comunidad">
-            <!-- Título y Opciones abajo -->
-            <h2 class="comunidad__titulo">Comunidad</h2>
-            <nav class="comunidad__navegacion">
-                <button class="comunidad__btn comunidad__btn--activo">Para tí</button>
-                <button class="comunidad__btn">Siguiendo</button>
-                <button class="comunidad__btn">Discusiones</button>
-                <button class="comunidad__btn">Clips</button>
-                <button class="comunidad__btn">Esports</button>
+        <!-- Módulo 2 dinámico: Clips subidos a la plataforma desde api/clips.php -->
+        <section class="comunidad" id="clips-recientes">
+            <div class="torneos-api__cabecera">
+                <h2 class="comunidad__titulo">Clips Recientes</h2>
+                <a href="pages/clips.html" class="torneos-api__btn-recargar">Subir o ver todos los clips →</a>
+            </div>
+
+            <nav class="comunidad__navegacion" id="filtros-clips" aria-label="Filtrar clips por categoría">
+                <button type="button" class="comunidad__btn comunidad__btn--activo" data-categoria="Todos">Todos</button>
+                <button type="button" class="comunidad__btn" data-categoria="Clips">Clips</button>
+                <button type="button" class="comunidad__btn" data-categoria="Esports">Esports</button>
+                <button type="button" class="comunidad__btn" data-categoria="Destacados">Destacados</button>
             </nav>
 
-            <!-- Tarjetas existentes que son filtradas segun lo que escribe el usuario en el buscador -->
-            <div class="comunidad__tarjetas">
-                <!-- Tarjeta 1: Valorant -->
-                <article class="tarjeta-video">
-                    <header class="tarjeta-video__header">
-                        <div class="tarjeta-video__info">
-                            <h3 class="tarjeta-video__titulo">ACE ÉPICO en Valorant 🥵</h3>
-                            <p class="tarjeta-video__descripcion">Eran tremendos bots 😴</p>
-                        </div>
-                        <div class="tarjeta-video__autor">
-                            <div class="autor__texto">
-                                <span class="autor__nombre">Player#0001</span>
-                                <time class="autor__tiempo">Hace 2 horas</time>
-                            </div>
-                            <div class="autor__avatar" title="Espacio para avatar"></div>
-                        </div>
-                    </header>
-
-                    <div class="tarjeta-video__body">
-                        <div class="tarjeta-video__media">
-                            <iframe class="tarjeta-video__iframe" src="https://youtube.com/embed/WgK1D5Rhhgo" title="Clip de Valorant" allowfullscreen loading="lazy"></iframe>
-                        </div>
-
-                        <aside class="tarjeta-video__acciones">
-                            <button class="accion-btn" title="Guardar clip" aria-label="Guardar clip">
-                                <svg class="icon" viewBox="0 0 24 24"><path d="M17 3H7c-1.1 0-1.99.9-1.99 2L5 21l7-3 7 3V5c0-1.1-.9-2-2-2z"/></svg>
-                            </button>
-                            <div class="accion-stat" title="Vistas">
-                                <svg class="icon" viewBox="0 0 24 24"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg>
-                                <span>1.5 k</span>
-                            </div>
-                            <button class="accion-btn accion-stat" title="Me gusta" aria-label="Me gusta">
-                                <svg class="icon icon--heart" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
-                                <span>1 k</span>
-                            </button>
-                        </aside>
-                    </div>
-                </article>
-
-                <!-- Tarjeta 2: Overwatch -->
-                <article class="tarjeta-video">
-                    <header class="tarjeta-video__header">
-                        <div class="tarjeta-video__info">
-                            <h3 class="tarjeta-video__titulo">Overwatch 2 - Clutch con Juno 🚀</h3>
-                            <p class="tarjeta-video__descripcion">Partida de torneo semanal en tiempo extra</p>
-                        </div>
-                        <div class="tarjeta-video__autor">
-                            <div class="autor__texto">
-                                <span class="autor__nombre">Valkyrie#102</span>
-                                <time class="autor__tiempo">Hace 3 horas</time>
-                            </div>
-                            <div class="autor__avatar" title="Espacio para avatar"></div>
-                        </div>
-                    </header>
-
-                    <div class="tarjeta-video__body">
-                        <div class="tarjeta-video__media">
-                            <iframe class="tarjeta-video__iframe" src="https://youtube.com/embed/WgK1D5Rhhgo" title="Clip de Overwatch" allowfullscreen loading="lazy"></iframe>
-                        </div>
-
-                        <aside class="tarjeta-video__acciones">
-                            <button class="accion-btn" title="Guardar clip" aria-label="Guardar clip">
-                                <svg class="icon" viewBox="0 0 24 24"><path d="M17 3H7c-1.1 0-1.99.9-1.99 2L5 21l7-3 7 3V5c0-1.1-.9-2-2-2z"/></svg>
-                            </button>
-                            <div class="accion-stat" title="Vistas">
-                                <svg class="icon" viewBox="0 0 24 24"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg>
-                                <span>2.8 k</span>
-                            </div>
-                            <button class="accion-btn accion-stat" title="Me gusta" aria-label="Me gusta">
-                                <svg class="icon icon--heart" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
-                                <span>2.1 k</span>
-                            </button>
-                        </aside>
-                    </div>
-                </article>
-
-                <!-- Tarjeta 3: Fortnite -->
-                <article class="tarjeta-video">
-                    <header class="tarjeta-video__header">
-                        <div class="tarjeta-video__info">
-                            <h3 class="tarjeta-video__titulo">Fortnite - Victoria Magistral 🏆</h3>
-                            <p class="tarjeta-video__descripcion">Solo vs Squads en los círculos finales</p>
-                        </div>
-                        <div class="tarjeta-video__autor">
-                            <div class="autor__texto">
-                                <span class="autor__nombre">ProGamer#77</span>
-                                <time class="autor__tiempo">Hace 5 horas</time>
-                            </div>
-                            <div class="autor__avatar" title="Espacio para avatar"></div>
-                        </div>
-                    </header>
-
-                    <div class="tarjeta-video__body">
-                        <div class="tarjeta-video__media">
-                            <iframe class="tarjeta-video__iframe" src="https://youtube.com/embed/WgK1D5Rhhgo" title="Clip de Fortnite" allowfullscreen loading="lazy"></iframe>
-                        </div>
-
-                        <aside class="tarjeta-video__acciones">
-                            <button class="accion-btn" title="Guardar clip" aria-label="Guardar clip">
-                                <svg class="icon" viewBox="0 0 24 24"><path d="M17 3H7c-1.1 0-1.99.9-1.99 2L5 21l7-3 7 3V5c0-1.1-.9-2-2-2z"/></svg>
-                            </button>
-                            <div class="accion-stat" title="Vistas">
-                                <svg class="icon" viewBox="0 0 24 24"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg>
-                                <span>950</span>
-                            </div>
-                            <button class="accion-btn accion-stat" title="Me gusta" aria-label="Me gusta">
-                                <svg class="icon icon--heart" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
-                                <span>820</span>
-                            </button>
-                        </aside>
-                    </div>
-                </article>
-
-                <!-- Tarjeta 4: League of Legends -->
-                <article class="tarjeta-video">
-                    <header class="tarjeta-video__header">
-                        <div class="tarjeta-video__info">
-                            <h3 class="tarjeta-video__titulo">League of Legends - Pentakill ⚔️</h3>
-                            <p class="tarjeta-video__descripcion">Robo de Barón Nashor y victoria en ranked</p>
-                        </div>
-                        <div class="tarjeta-video__autor">
-                            <div class="autor__texto">
-                                <span class="autor__nombre">MidLaneGod#55</span>
-                                <time class="autor__tiempo">Hace 1 día</time>
-                            </div>
-                            <div class="autor__avatar" title="Espacio para avatar"></div>
-                        </div>
-                    </header>
-
-                    <div class="tarjeta-video__body">
-                        <div class="tarjeta-video__media">
-                            <iframe class="tarjeta-video__iframe" src="https://youtube.com/embed/WgK1D5Rhhgo" title="Clip de LoL" allowfullscreen loading="lazy"></iframe>
-                        </div>
-
-                        <aside class="tarjeta-video__acciones">
-                            <button class="accion-btn" title="Guardar clip" aria-label="Guardar clip">
-                                <svg class="icon" viewBox="0 0 24 24"><path d="M17 3H7c-1.1 0-1.99.9-1.99 2L5 21l7-3 7 3V5c0-1.1-.9-2-2-2z"/></svg>
-                            </button>
-                            <div class="accion-stat" title="Vistas">
-                                <svg class="icon" viewBox="0 0 24 24"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg>
-                                <span>3.4 k</span>
-                            </div>
-                            <button class="accion-btn accion-stat" title="Me gusta" aria-label="Me gusta">
-                                <svg class="icon icon--heart" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
-                                <span>1.8 k</span>
-                            </button>
-                        </aside>
-                    </div>
-                </article>
-            </div>
+            <div class="torneos-api__estado" id="estado-clips" aria-live="polite"></div>
+            <div class="comunidad__tarjetas" id="contenedor-clips"></div>
         </section>
 
-        <!-- Calendario -->
-        <section class="calendario" id="calendario">
-            <h2>Calendario</h2>
-            <table>
-                <thead>
-                    <tr>
-                        <th colspan="7">Septiembre</th>
-                    </tr>
-                    <tr>
-                        <th>Mo</th><th>Tu</th><th>We</th><th>Th</th><th>Fr</th><th>Sa</th><th>Su</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr><td>27</td><td>28</td><td>29</td><td>30</td><td>31</td><td>1</td><td>2</td></tr>
-                    <tr><td>3</td><td>4</td><td>5</td><td>6</td><td>7</td><td>8</td><td>9</td></tr>
-                    <tr><td>10</td><td>11</td><td>12</td><td>13</td><td>14</td><td>15</td><td>16</td></tr>
-                    <tr><td>17</td><td>18</td><td>19</td><td>20</td><td>21</td><td>22</td><td>23</td></tr>
-                    <tr><td>24</td><td>25</td><td>26</td><td>27</td><td>28</td><td>29</td><td>30</td></tr>
-                </tbody>
-            </table>
-            <br>
-            <strong>Próximas fechas</strong>
-            <button>13 de Septiembre - Valorant AC Series 2</button>
-            <button>21 de Septiembre - Overwatch weekly tournament</button>
-        </section>
-        
-        <a href="#inicio" class="back-to-top">Regresar a arriba</a>
+        <a href="#inicio" class="back-to-top">Regresar arriba</a>
     </main>
 
-    <!-- Grid Area: footer -->
     <footer>
-        <p>© GameZone 2026® - Tu página de gaming - DASC</p>
+        <p>© GameZone / UltiHub 2026 - Proyecto Final de Programación Web - DASC</p>
     </footer>
 
-    <!-- Librería externa SweetAlert2 instalada con npm para avisos y confirmaciones -->
-    <script src="node_modules/sweetalert2/dist/sweetalert2.all.min.js" defer></script>
-    <!-- Incluimos el archivo script.js con defer para que se ejecute una vez cargado el DOM -->
-    <script src="js/script.js" defer></script>
+    <script src="assets/vendor/sweetalert2.all.min.js" defer></script>
+    <script type="module" src="js/inicio.js"></script>
 </body>
 
 </html>

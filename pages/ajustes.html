@@ -5,26 +5,119 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>UltiHub - Ajustes</title>
+    <link rel="stylesheet" href="../css/style.css">
+    <link href="https://fonts.cdnfonts.com/css/tahoma" rel="stylesheet">
+    <link href="https://fonts.cdnfonts.com/css/helvetica-neue-5" rel="stylesheet">
 </head>
 
-<body>
-    <header>
-        <h2>Ajustes</h2>
+<body class="modo-oscuro">
+    <header class="inicio" id="inicio">
+        <div class="left">
+            <button class="btn-hamburguesa" id="btn-hamburguesa" aria-label="Abrir o cerrar menú" title="Menú">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+            <a href="../index.html" title="Ir a Inicio">
+                <img class="header__logo" src="../assets/img/logotipo-ultihub-sin-fondo.svg" alt="Logo UltiHub" width="130" loading="lazy">
+            </a>
+            <div>
+                <h1>Ajustes ⚙️</h1>
+                <h2>Personaliza tu experiencia en UltiHub</h2>
+            </div>
+        </div>
+
+        <div class="header__movil">
+            <button class="btn-tema header__btn-tema" id="btn-tema-movil" aria-label="Cambiar tema">
+                <span class="btn-tema__icono">☀️</span>
+            </button>
+            <div id="acciones-sesion-movil">
+                <a href="login.html" class="header__login">Iniciar sesión</a>
+            </div>
+        </div>
+
+        <div class="right registro-header__acciones">
+            <button class="btn-tema inicio__btn-tema" id="btn-tema" aria-label="Cambiar tema">
+                <span class="btn-tema__icono">☀️</span>
+                <span class="btn-tema__texto">Modo Claro</span>
+            </button>
+            <div class="acciones-sesion" id="acciones-sesion">
+                <a href="login.html" class="inicio__btn">Iniciar sesión</a>
+                <a href="registro.html" class="inicio__btn">Registrarse</a>
+            </div>
+        </div>
     </header>
-    <hr>
-    <aside>
-        <img src="/assets/img/left joycon.png" alt="icon left joycon" width="30" height="60">
-        <h1>ULTI<p>HUB</p></h1>
-        <img src="/assets/img/Right joycon.png" alt="icon right joycon" width="30" height="60">
-        <ul>
-            <li><a href="/index.html" title="Ir al Inicio">Inicio</a></li>
-            <li><a href="/pages/torneos.html" title="Ir a la sección de Torneos">Torneos</a></li>
-            <li><a href="/pages/ranking.html" title="Ir a la sección de Ranking">Ranking</a></li>
-            <li><a href="/pages/calendario.html" title="Ir al Calendario">Calendario</a></li>
-            <li><a href="/pages/comunidad.html" title="Ir a la sección de Comunidad">Comunidad</a></li>
-            <li><a href="/pages/clips.html" title="Ir a la sección de Clips">Clips</a></li>
-            <li><a href="/pages/ajustes.html" title="Ir a los Ajustes">Ajustes</a></li>
+
+    <nav class="barra-lateral" aria-label="Navegación principal">
+        <ul class="barra-lateral_menu">
+            <li class="barra-lateral__item">
+                <a href="../index.html" title="Inicio">
+                    <img src="../assets/icons/hogar.svg" alt="Inicio">
+                    <span>Inicio</span>
+                </a>
+            </li>
+            <li class="barra-lateral__item">
+                <a href="torneos.html" title="Torneos">
+                    <img src="../assets/icons/trofeo.svg" alt="Torneos">
+                    <span>Torneos</span>
+                </a>
+            </li>
+            <li class="barra-lateral__item">
+                <a href="clips.html" title="Clips">
+                    <img src="../assets/icons/video-camara-alt.svg" alt="Clips">
+                    <span>Clips</span>
+                </a>
+            </li>
+            <li class="barra-lateral__item">
+                <a href="amigos.html" title="Amigos">
+                    <img src="../assets/icons/usuarios-alt.svg" alt="Amigos">
+                    <span>Amigos</span>
+                </a>
+            </li>
+            <li class="barra-lateral__item barra-lateral__item--activo">
+                <a href="ajustes.html" title="Ajustes">
+                    <img src="../assets/icons/ajustes.svg" alt="Ajustes">
+                    <span>Ajustes</span>
+                </a>
+            </li>
         </ul>
-    </aside>
+    </nav>
+
+    <main>
+        <section class="ajustes-grid">
+            <article class="ajustes-card">
+                <h2>Cuenta y Sesión</h2>
+                <div id="info-cuenta-ajustes">
+                    <p>Cargando información de tu sesión...</p>
+                </div>
+            </article>
+
+            <article class="ajustes-card">
+                <h2>Apariencia</h2>
+                <p>Alterna entre el tema oscuro y claro. Tu preferencia se guarda automáticamente en el navegador.</p>
+                <button type="button" class="torneos-form__btn btn-tema">
+                    <span class="btn-tema__icono">☀️</span>
+                    <span class="btn-tema__texto">Cambiar tema</span>
+                </button>
+            </article>
+
+            <article class="ajustes-card">
+                <h2>Datos locales</h2>
+                <p>Restablece tus torneos favoritos o tu lista local de amigos guardados en este navegador.</p>
+                <div class="detalle-acciones">
+                    <button type="button" class="tarjeta-torneo__btn-detalle" id="btn-limpiar-favoritos">Limpiar favoritos</button>
+                    <button type="button" class="tarjeta-torneo__btn-detalle" id="btn-limpiar-amigos">Restablecer amigos</button>
+                </div>
+            </article>
+        </section>
+    </main>
+
+    <footer>
+        <p>© GameZone / UltiHub 2026 - Proyecto Final de Programación Web - DASC</p>
+    </footer>
+
+    <script src="../assets/vendor/sweetalert2.all.min.js" defer></script>
+    <script type="module" src="../js/ajustes.js"></script>
 </body>
+
 </html>

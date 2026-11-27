@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UltiHub - Detalle</title>
+    <link rel="stylesheet" href="../css/style.css">
+    <link href="https://fonts.cdnfonts.com/css/tahoma" rel="stylesheet">
+    <link href="https://fonts.cdnfonts.com/css/helvetica-neue-5" rel="stylesheet">
+</head>
+
+<body class="modo-oscuro pagina-registro">
+    <header class="inicio" id="inicio">
+        <div class="left">
+            <a href="../index.html" title="Ir a Inicio">
+                <img class="header__logo" src="../assets/img/logotipo-ultihub-sin-fondo.svg" alt="Logo UltiHub" width="120" loading="lazy">
+            </a>
+            <div>
+                <h1 id="detalle-encabezado">Detalle del elemento</h1>
+                <h2>Información completa obtenida desde la API</h2>
+            </div>
+        </div>
+
+        <div class="header__movil">
+            <button class="btn-tema header__btn-tema" id="btn-tema-movil" aria-label="Cambiar tema">
+                <span class="btn-tema__icono">☀️</span>
+            </button>
+            <a href="../index.html" class="header__login">Volver</a>
+        </div>
+
+        <div class="right registro-header__acciones">
+            <button class="btn-tema inicio__btn-tema" id="btn-tema" aria-label="Cambiar tema">
+                <span class="btn-tema__icono">☀️</span>
+                <span class="btn-tema__texto">Modo Claro</span>
+            </button>
+            <a href="../index.html" class="inicio__btn registro-btn-volver">← Volver al inicio</a>
+        </div>
+    </header>
+
+    <main class="registro-main">
+        <div class="detalle-contenedor" id="contenedor-detalle">
+            <div class="torneos-api__cargando">⏳ Cargando información...</div>
+        </div>
+    </main>
+
+    <footer>
+        <p>© GameZone / UltiHub 2026 - Proyecto Final de Programación Web - DASC</p>
+    </footer>
+
+    <script src="../assets/vendor/sweetalert2.all.min.js" defer></script>
+    <script type="module" src="../js/detalle.js"></script>
+</body>
+
+</html>

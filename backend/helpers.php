@@ -1,0 +1,48 @@
+<?php
+
+/* Funciones auxiliares globales para el backend MVC de UltiHub */
+
+// Iniciamos la sesión de PHP solo si aún no está iniciada
+function iniciarSesionSegura() {
+    if (session_status() === PHP_SESSION_NONE) {
+        session_start();
+    }
+}
+
+// Enviamos siempre respuestas en formato JSON con el código HTTP correspondiente
+function responder($datos, $codigo = 200) {
+    http_response_code($codigo);
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode($datos, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
+    exit;
+}
+
+// Leemos y decodificamos el cuerpo JSON enviado con fetch (POST, PUT, PATCH, DELETE)
+function leerJsonEntrada() {
+    $cuerpo = file_get_contents('php://input');
+    $entrada = json_decode($cuerpo, true);
+    return is_array($entrada) ? $entrada : null;
+}
+
+// Medimos la longitud de un texto respetando acentos incluso sin extensión mbstring
+function longitudTexto($texto) {
+    return function_exists('mb_strlen') ? mb_strlen($texto, 'UTF-8') : strlen($texto);
+}
+
+// Verificamos si hay un usuario autenticado en la sesión actual
+function obtenerUsuarioSesion() {
+    iniciarSesionSegura();
+    return $_SESSION['usuario'] ?? null;
+}
+
+// Protegemos acciones que solo puede realizar un administrador
+function requerirAdmin() {
+    $usuario = obtenerUsuarioSesion();
+    if (!$usuario) {
+        responder(['error' => 'Debes iniciar sesión para realizar esta acción.'], 401);
+    }
+    if (($usuario['rol'] ?? '') !== 'admin') {
+        responder(['error' => 'Acceso denegado. Se requieren permisos de administrador.'], 403);
+    }
+    return $usuario;
+}

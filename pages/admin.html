@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UltiHub - Panel de Administrador</title>
+    <link rel="stylesheet" href="../css/style.css">
+    <link href="https://fonts.cdnfonts.com/css/tahoma" rel="stylesheet">
+    <link href="https://fonts.cdnfonts.com/css/helvetica-neue-5" rel="stylesheet">
+</head>
+
+<body class="modo-oscuro pagina-registro">
+    <header class="inicio" id="inicio">
+        <div class="left">
+            <a href="../index.html" title="Ir a Inicio">
+                <img class="header__logo" src="../assets/img/logotipo-ultihub-sin-fondo.svg" alt="Logo UltiHub" width="120" loading="lazy">
+            </a>
+            <div>
+                <h1>Panel de Administrador 🛡️</h1>
+                <h2>Gestiona torneos, clips y usuarios de UltiHub</h2>
+            </div>
+        </div>
+
+        <div class="header__movil">
+            <button class="btn-tema header__btn-tema" id="btn-tema-movil" aria-label="Cambiar tema">
+                <span class="btn-tema__icono">☀️</span>
+            </button>
+            <div id="acciones-sesion-movil"></div>
+        </div>
+
+        <div class="right registro-header__acciones">
+            <button class="btn-tema inicio__btn-tema" id="btn-tema" aria-label="Cambiar tema">
+                <span class="btn-tema__icono">☀️</span>
+                <span class="btn-tema__texto">Modo Claro</span>
+            </button>
+            <a href="../index.html" class="inicio__btn registro-btn-volver">Ver sitio público</a>
+            <div class="acciones-sesion" id="acciones-sesion"></div>
+        </div>
+    </header>
+
+    <main class="registro-main">
+        <div class="admin-panel" id="admin-contenido" style="display:none;">
+            <!-- Pestañas de módulos -->
+            <div class="admin-tabs" role="tablist">
+                <button type="button" class="admin-tab admin-tab--activa" data-tab="torneos">🏆 Torneos</button>
+                <button type="button" class="admin-tab" data-tab="clips">🎬 Clips</button>
+                <button type="button" class="admin-tab" data-tab="usuarios">👥 Usuarios</button>
+            </div>
+
+            <!-- ==================== MÓDULO 1: TORNEOS ==================== -->
+            <section class="admin-seccion admin-seccion--activa" id="tab-torneos">
+                <div class="torneos-form-card" style="margin-top:0;">
+                    <h2 class="torneos-form-card__titulo" id="titulo-form-torneo">Agregar nuevo torneo</h2>
+                    <form class="torneos-form" id="form-admin-torneo" novalidate>
+                        <input type="hidden" id="admin-torneo-id">
+                        <div class="torneos-form__grid">
+                            <div class="torneos-form__campo">
+                                <label for="admin-torneo-titulo">Título</label>
+                                <input type="text" id="admin-torneo-titulo" placeholder="Ej. Copa Apex Legends" required>
+                            </div>
+                            <div class="torneos-form__campo">
+                                <label for="admin-torneo-juego">Juego</label>
+                                <input type="text" id="admin-torneo-juego" placeholder="Ej. Apex Legends" required>
+                            </div>
+                            <div class="torneos-form__campo">
+                                <label for="admin-torneo-fecha">Fecha</label>
+                                <input type="date" id="admin-torneo-fecha" required>
+                            </div>
+                            <div class="torneos-form__campo">
+                                <label for="admin-torneo-cupos">Cupos</label>
+                                <input type="number" id="admin-torneo-cupos" min="1" step="1" placeholder="32" required>
+                            </div>
+                            <div class="torneos-form__campo">
+                                <label for="admin-torneo-plataforma">Plataforma</label>
+                                <select id="admin-torneo-plataforma" required>
+                                    <option value="">Selecciona</option>
+                                    <option value="PC">PC</option>
+                                    <option value="Consolas">Consolas</option>
+                                    <option value="PC / Consolas">PC / Consolas</option>
+                                    <option value="Crossplay">Crossplay</option>
+                                </select>
+                            </div>
+                            <div class="torneos-form__campo">
+                                <label for="admin-torneo-premio">Premio</label>
+                                <input type="text" id="admin-torneo-premio" placeholder="Ej. 2,000 monedas">
+                            </div>
+                        </div>
+
+                        <div class="torneos-form__campo">
+                            <label for="admin-torneo-descripcion">Descripción</label>
+                            <textarea id="admin-torneo-descripcion" placeholder="Reglas, formato y detalles del torneo..."></textarea>
+                        </div>
+
+                        <div class="torneos-form__mensaje" id="mensaje-admin-torneo"></div>
+
+                        <div class="torneos-form__acciones" style="gap:10px;">
+                            <button type="button" class="tarjeta-torneo__btn-detalle" id="btn-cancelar-torneo" style="display:none;">Cancelar edición</button>
+                            <button type="submit" class="torneos-form__btn" id="btn-guardar-torneo">Guardar torneo</button>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="admin-tabla-wrap">
+                    <table class="admin-tabla">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Título</th>
+                                <th>Juego</th>
+                                <th>Fecha</th>
+                                <th>Cupos</th>
+                                <th>Plataforma</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabla-torneos"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- ==================== MÓDULO 2: CLIPS ==================== -->
+            <section class="admin-seccion" id="tab-clips">
+                <div class="torneos-form-card" style="margin-top:0;">
+                    <h2 class="torneos-form-card__titulo" id="titulo-form-clip">Agregar nuevo clip</h2>
+                    <form class="torneos-form" id="form-admin-clip" enctype="multipart/form-data" novalidate>
+                        <input type="hidden" id="admin-clip-id">
+                        <div class="torneos-form__grid">
+                            <div class="torneos-form__campo">
+                                <label for="admin-clip-titulo">Título</label>
+                                <input type="text" id="admin-clip-titulo" placeholder="Ej. Jugada de la semana" required>
+                            </div>
+                            <div class="torneos-form__campo">
+                                <label for="admin-clip-juego">Juego</label>
+                                <input type="text" id="admin-clip-juego" placeholder="Ej. Valorant" required>
+                            </div>
+                            <div class="torneos-form__campo">
+                                <label for="admin-clip-categoria">Categoría</label>
+                                <select id="admin-clip-categoria">
+                                    <option value="Clips">Clips</option>
+                                    <option value="Esports">Esports</option>
+                                    <option value="Destacados">Destacados</option>
+                                </select>
+                            </div>
+                            <div class="torneos-form__campo" id="campo-video-admin">
+                                <label for="admin-clip-video">Archivo de video (.mp4 / .webm)</label>
+                                <input type="file" id="admin-clip-video" accept="video/mp4,video/webm">
+                            </div>
+                        </div>
+
+                        <div class="torneos-form__campo">
+                            <label for="admin-clip-descripcion">Descripción</label>
+                            <textarea id="admin-clip-descripcion" placeholder="Descripción del clip..." required></textarea>
+                        </div>
+
+                        <div class="torneos-form__mensaje" id="mensaje-admin-clip"></div>
+
+                        <div class="torneos-form__acciones" style="gap:10px;">
+                            <button type="button" class="tarjeta-torneo__btn-detalle" id="btn-cancelar-clip" style="display:none;">Cancelar edición</button>
+                            <button type="submit" class="torneos-form__btn" id="btn-guardar-clip">Guardar clip</button>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="admin-tabla-wrap">
+                    <table class="admin-tabla">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Título</th>
+                                <th>Juego</th>
+                                <th>Categoría</th>
+                                <th>Autor</th>
+                                <th>Video</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabla-clips"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- ==================== MÓDULO 3: USUARIOS ==================== -->
+            <section class="admin-seccion" id="tab-usuarios">
+                <div class="admin-tabla-wrap">
+                    <table class="admin-tabla">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Gamertag</th>
+                                <th>Nombre</th>
+                                <th>Correo</th>
+                                <th>Plataforma</th>
+                                <th>Rol</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabla-usuarios"></tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <footer>
+        <p>© GameZone / UltiHub 2026 - Panel de Administración - DASC</p>
+    </footer>
+
+    <script src="../assets/vendor/sweetalert2.all.min.js" defer></script>
+    <script type="module" src="../js/admin.js"></script>
+</body>
+
+</html>
