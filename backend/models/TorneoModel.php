@@ -127,6 +127,9 @@ class TorneoModel {
                 $torneo['cupos'] = (int)$datos['cupos'];
                 $torneo['plataforma'] = $datos['plataforma'];
                 $torneo['premio'] = $datos['premio'] ?? $torneo['premio'];
+                if (!empty($datos['imagen'])) {
+                    $torneo['imagen'] = $datos['imagen'];
+                }
                 $actualizado = $torneo;
                 break;
             }
@@ -141,14 +144,19 @@ class TorneoModel {
 
     public function eliminar($id) {
         $torneos = $this->obtenerTodos();
-        $filtrados = array_filter($torneos, function ($torneo) use ($id) {
-            return (int)$torneo['id'] !== (int)$id;
+        $eliminado = null;
+        $filtrados = array_filter($torneos, function ($torneo) use ($id, &$eliminado) {
+            if ((int)$torneo['id'] === (int)$id) {
+                $eliminado = $torneo;
+                return false;
+            }
+            return true;
         });
 
-        if (count($filtrados) === count($torneos)) {
-            return false;
+        if ($eliminado === null) {
+            return null;
         }
 
-        return $this->guardarTodos($filtrados);
+        return $this->guardarTodos($filtrados) ? $eliminado : false;
     }
 }

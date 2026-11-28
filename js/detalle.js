@@ -6,6 +6,7 @@
 import { BASE_RUTA, obtenerTorneoPorId, obtenerClipPorId, darLikeClip } from './api.js';
 import {
     inicializarUIComun,
+    requerirSesionUI,
     escaparHtml,
     formatearFecha,
     mostrarAlerta,
@@ -36,23 +37,30 @@ document.addEventListener('DOMContentLoaded', async () => {
     try {
         if (tipo === 'clip') {
             const clip = await obtenerClipPorId(id);
-            encabezado.textContent = `Clip: ${clip.titulo}`;
+            const esVideo = clip.tipo === 'clip' || Boolean(clip.video_url);
+            const esConImagen = !esVideo && (Boolean(clip.tiene_imagen) || Boolean(clip.imagen_url));
+            const clasificacionTexto = esVideo
+                ? '🎬 Clip (Video)'
+                : (esConImagen ? '🖼️ Post con imagen' : '📝 Post (Solo texto)');
 
-            const rutaVideo = clip.video_url ? `${BASE_RUTA}${clip.video_url}` : '';
-            const mediaHtml = rutaVideo
-                ? `<video class="tarjeta-video__player" controls>
+            encabezado.textContent = `${esVideo ? 'Clip' : 'Post'}: ${clip.titulo}`;
+
+            let mediaHtml = '';
+            if (clip.video_url) {
+                const rutaVideo = `${BASE_RUTA}${clip.video_url}`;
+                mediaHtml = `<video class="tarjeta-video__player" controls>
                         <source src="${escaparHtml(rutaVideo)}" type="video/mp4">
-                   </video>`
-                : `<div class="tarjeta-video__sin-video">
-                        <strong>🎬 Clip de demostración</strong>
-                        <span>Este registro inicial aún no tiene un archivo de video adjunto.</span>
-                   </div>`;
+                   </video>`;
+            } else if (clip.imagen_url) {
+                const rutaImg = `${BASE_RUTA}${clip.imagen_url}`;
+                mediaHtml = `<img class="detalle-card__imagen" src="${escaparHtml(rutaImg)}" alt="${escaparHtml(clip.titulo)}">`;
+            }
 
             contenedor.innerHTML = `
                 <article class="detalle-card">
                     <div class="detalle-card__cabecera">
                         <div>
-                            <span class="registro-card__tag">${escaparHtml(clip.categoria)}</span>
+                            <span class="registro-card__tag">${clasificacionTexto}</span>
                             <h2>${escaparHtml(clip.titulo)}</h2>
                         </div>
                         <span class="tarjeta-torneo__badge">ID #${escaparHtml(clip.id)}</span>
@@ -63,6 +71,10 @@ document.addEventListener('DOMContentLoaded', async () => {
                     <p class="detalle-card__descripcion">${escaparHtml(clip.descripcion)}</p>
 
                     <div class="detalle-meta-grid">
+                        <div class="detalle-meta-item">
+                            <span>Clasificación</span>
+                            <strong>${clasificacionTexto}</strong>
+                        </div>
                         <div class="detalle-meta-item">
                             <span>Juego</span>
                             <strong>${escaparHtml(clip.juego)}</strong>
@@ -83,12 +95,13 @@ document.addEventListener('DOMContentLoaded', async () => {
 
                     <div class="detalle-acciones">
                         <button type="button" class="torneos-form__btn" id="btn-like-detalle">❤️ Dar Me gusta</button>
-                        <a href="clips.html" class="tarjeta-torneo__btn-detalle">← Volver a Clips</a>
+                        <a href="clips.html" class="tarjeta-torneo__btn-detalle">← Volver al feed</a>
                     </div>
                 </article>
             `;
 
             document.getElementById('btn-like-detalle')?.addEventListener('click', async () => {
+                if (!requerirSesionUI('dar me gusta a un clip')) return;
                 try {
                     const act = await darLikeClip(clip.id);
                     document.getElementById('detalle-likes').textContent = `❤️ ${act.likes}`;
@@ -146,6 +159,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             `;
 
             document.getElementById('btn-inscribir-detalle')?.addEventListener('click', () => {
+                if (!requerirSesionUI('inscribirte a un torneo')) return;
                 mostrarAlerta({
                     title: `¿Confirmar inscripción a ${torneo.titulo}?`,
                     text: `Fecha: ${formatearFecha(torneo.fecha)} • Plataforma: ${torneo.plataforma}`,
@@ -164,6 +178,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             });
 
             document.getElementById('btn-fav-detalle')?.addEventListener('click', (e) => {
+                if (!requerirSesionUI('guardar torneos en favoritos')) return;
                 let favs = obtenerFavoritos();
                 const existe = favs.includes(torneo.id);
                 favs = existe ? favs.filter(x => x !== torneo.id) : [...favs, torneo.id];

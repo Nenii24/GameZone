@@ -1,9 +1,9 @@
 <?php
 
 /*
- * Modelo de Clips (MVC - Capa de Datos)
- * Almacena la información de los videos subidos directamente al servidor.
- * En MySQL solo se guarda la ruta del archivo (video_url), no el binario del video.
+ * Modelo de Clips y Publicaciones (MVC - Capa de Datos)
+ * Almacena tanto Clips (con video) como Posts (solo texto o con imagen).
+ * Clasificación automática mediante los campos: tipo ('clip' | 'post') y tiene_imagen (bool).
  */
 class ClipModel {
     private $archivoJson;
@@ -18,43 +18,102 @@ class ClipModel {
             $iniciales = [
                 [
                     'id' => 1,
-                    'titulo' => 'ACE ÉPICO en Valorant',
-                    'descripcion' => 'Ronda decisiva 1 vs 5 defendiendo sitio A con Vandal.',
+                    'titulo' => 'Valorant - Bring It All (Music Video)',
+                    'descripcion' => 'Clip musical oficial de Valorant con jugadas y cinemáticas de agentes.',
                     'juego' => 'Valorant',
                     'categoria' => 'Clips',
+                    'tipo' => 'clip',
+                    'tiene_imagen' => false,
                     'autor' => 'Player#0001',
-                    'video_url' => '',
+                    'video_url' => 'uploads/videos/valorant-bring-it-all.mp4',
+                    'imagen_url' => '',
                     'vistas' => 1520,
                     'likes' => 340,
                     'fecha_creacion' => '2026-10-18'
                 ],
                 [
                     'id' => 2,
-                    'titulo' => 'Overwatch 2 - Clutch con Juno',
-                    'descripcion' => 'Partida de torneo semanal en tiempo extra salvando el punto.',
+                    'titulo' => 'Overwatch 2 x LE SSERAFIM - Perfect Night',
+                    'descripcion' => 'Cinemática especial de Overwatch 2 con LE SSERAFIM.',
                     'juego' => 'Overwatch 2',
                     'categoria' => 'Esports',
+                    'tipo' => 'clip',
+                    'tiene_imagen' => false,
                     'autor' => 'Valkyrie#102',
-                    'video_url' => '',
+                    'video_url' => 'uploads/videos/overwatch-le-sserafim.mp4',
+                    'imagen_url' => '',
                     'vistas' => 2810,
                     'likes' => 612,
                     'fecha_creacion' => '2026-10-19'
                 ],
                 [
                     'id' => 3,
-                    'titulo' => 'Fortnite - Victoria Magistral',
-                    'descripcion' => 'Solo vs Squads en los círculos finales sin construcción.',
+                    'titulo' => 'Fortnite - BIRDBRAIN (Kasane Teto)',
+                    'descripcion' => 'Video musical de Fortnite protagonizado por Kasane Teto.',
                     'juego' => 'Fortnite',
                     'categoria' => 'Destacados',
+                    'tipo' => 'clip',
+                    'tiene_imagen' => false,
                     'autor' => 'ProGamer#77',
-                    'video_url' => '',
+                    'video_url' => 'uploads/videos/fortnite-birdbrain-teto.mp4',
+                    'imagen_url' => '',
                     'vistas' => 950,
-                    'likes' => 210,
+                    'likes' => 216,
                     'fecha_creacion' => '2026-10-20'
+                ],
+                [
+                    'id' => 4,
+                    'titulo' => '¿Quién se arma escuadra para el torneo semanal?',
+                    'descripcion' => 'Ando buscando 2 personas de soporte o tanque para practicar hoy a las 8 PM en Overwatch 2. Dejen su gamertag en Amigos.',
+                    'juego' => 'Overwatch 2',
+                    'categoria' => 'Comunidad',
+                    'tipo' => 'post',
+                    'tiene_imagen' => false,
+                    'autor' => 'Player#0001',
+                    'video_url' => '',
+                    'imagen_url' => '',
+                    'vistas' => 142,
+                    'likes' => 28,
+                    'fecha_creacion' => '2026-10-21'
+                ],
+                [
+                    'id' => 5,
+                    'titulo' => 'Mi nueva skin favorita de Juno',
+                    'descripcion' => 'Les comparto esta captura de la temporada actual, quedó increíble el diseño en el mapa nuevo.',
+                    'juego' => 'Overwatch 2',
+                    'categoria' => 'Destacados',
+                    'tipo' => 'post',
+                    'tiene_imagen' => true,
+                    'autor' => 'Valkyrie#102',
+                    'video_url' => '',
+                    'imagen_url' => 'assets/img/overwatch-juno.jpeg',
+                    'vistas' => 410,
+                    'likes' => 89,
+                    'fecha_creacion' => '2026-10-22'
                 ]
             ];
             $this->guardarTodos($iniciales);
         }
+    }
+
+    // Normaliza registros antiguos que no tenían tipo/tiene_imagen/imagen_url
+    private function normalizar($item) {
+        $videoUrl = $item['video_url'] ?? '';
+        $imagenUrl = $item['imagen_url'] ?? '';
+
+        if (!isset($item['tipo'])) {
+            $item['tipo'] = $videoUrl !== '' ? 'clip' : 'post';
+        }
+        if (!isset($item['tiene_imagen'])) {
+            $item['tiene_imagen'] = $imagenUrl !== '';
+        }
+        if (!isset($item['imagen_url'])) {
+            $item['imagen_url'] = $imagenUrl;
+        }
+        if (!isset($item['video_url'])) {
+            $item['video_url'] = $videoUrl;
+        }
+        return $item;
     }
 
     private function guardarTodos($clips) {
@@ -65,14 +124,30 @@ class ClipModel {
         ) !== false;
     }
 
-    public function obtenerTodos($categoria = '') {
+    public function obtenerTodos($categoria = '', $tipo = '', $conImagen = '') {
         $contenido = file_get_contents($this->archivoJson);
         $datos = json_decode($contenido, true);
-        $clips = is_array($datos) ? $datos : [];
+        $clips = is_array($datos) ? array_map([$this, 'normalizar'], $datos) : [];
 
         if ($categoria !== '' && strtolower($categoria) !== 'todos') {
             $clips = array_values(array_filter($clips, function ($clip) use ($categoria) {
                 return strtolower($clip['categoria'] ?? '') === strtolower($categoria);
+            }));
+        }
+
+        if ($tipo !== '' && in_array(strtolower($tipo), ['clip', 'post'], true)) {
+            $clips = array_values(array_filter($clips, function ($clip) use ($tipo) {
+                return strtolower($clip['tipo'] ?? '') === strtolower($tipo);
+            }));
+        }
+
+        if ($conImagen === '1' || $conImagen === 'true') {
+            $clips = array_values(array_filter($clips, function ($clip) {
+                return !empty($clip['tiene_imagen']);
+            }));
+        } elseif ($conImagen === '0' || $conImagen === 'false') {
+            $clips = array_values(array_filter($clips, function ($clip) {
+                return empty($clip['tiene_imagen']);
             }));
         }
 
@@ -102,14 +177,22 @@ class ClipModel {
             }
         }
 
+        $videoUrl = $datos['video_url'] ?? '';
+        $imagenUrl = $datos['imagen_url'] ?? '';
+        $tipo = $datos['tipo'] ?? ($videoUrl !== '' ? 'clip' : 'post');
+        $tieneImagen = isset($datos['tiene_imagen']) ? (bool)$datos['tiene_imagen'] : ($imagenUrl !== '');
+
         $nuevo = [
             'id' => $ultimoId + 1,
             'titulo' => $datos['titulo'],
             'descripcion' => $datos['descripcion'],
             'juego' => $datos['juego'],
-            'categoria' => $datos['categoria'] ?? 'Clips',
+            'categoria' => $datos['categoria'] ?? ($tipo === 'clip' ? 'Clips' : 'Comunidad'),
+            'tipo' => $tipo,
+            'tiene_imagen' => $tieneImagen,
             'autor' => $datos['autor'] ?? 'Gamer',
-            'video_url' => $datos['video_url'] ?? '',
+            'video_url' => $videoUrl,
+            'imagen_url' => $imagenUrl,
             'vistas' => 1,
             'likes' => 0,
             'fecha_creacion' => date('Y-m-d')
@@ -131,6 +214,12 @@ class ClipModel {
                 $clip['categoria'] = $datos['categoria'] ?? $clip['categoria'];
                 if (!empty($datos['video_url'])) {
                     $clip['video_url'] = $datos['video_url'];
+                    $clip['tipo'] = 'clip';
+                }
+                if (!empty($datos['imagen_url'])) {
+                    $clip['imagen_url'] = $datos['imagen_url'];
+                    $clip['tipo'] = 'post';
+                    $clip['tiene_imagen'] = true;
                 }
                 $actualizado = $clip;
                 break;

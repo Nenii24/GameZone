@@ -4,27 +4,32 @@ require_once __DIR__ . '/../helpers.php';
 require_once __DIR__ . '/../models/TorneoModel.php';
 
 /*
- * Controlador de Torneos (MVC - Capa de Lógica y Validaciones)
+ * Controlador de Torneos (MVC - Capa de Lógica, Validaciones y Subida de Banner)
  * Recibe peticiones HTTP, valida los datos en el servidor y llama al Modelo.
  */
 class TorneoController {
     private $modelo;
+    private $carpetaImagenes;
+    private $tamanoMaxBytes = 5242880; // 5 MB máximo para imagen banner
 
     public function __construct() {
         $this->modelo = new TorneoModel();
+        $this->carpetaImagenes = __DIR__ . '/../../uploads/torneos';
     }
 
     public function manejarPeticion() {
         $metodo = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+        // Soporte para FormData al editar (POST con ?id=N o _method=PUT) porque PHP solo llena $_FILES en POST
+        $overridePut = $metodo === 'POST' && (isset($_GET['id']) || ($_POST['_method'] ?? '') === 'PUT');
 
         if ($metodo === 'GET') {
             $this->listarODetalle();
+        } elseif ($overridePut || $metodo === 'PUT') {
+            requerirAdmin();
+            $this->actualizar();
         } elseif ($metodo === 'POST') {
             requerirAdmin();
             $this->crear();
-        } elseif ($metodo === 'PUT') {
-            requerirAdmin();
-            $this->actualizar();
         } elseif ($metodo === 'DELETE') {
             requerirAdmin();
             $this->eliminar();
@@ -32,6 +37,51 @@ class TorneoController {
             header('Allow: GET, POST, PUT, DELETE');
             responder(['error' => 'Método no permitido. Usa GET, POST, PUT o DELETE.'], 405);
         }
+    }
+
+    // Procesa la imagen banner opcional subida mediante $_FILES['imagen']
+    private function guardarImagenBanner() {
+        if (!isset($_FILES['imagen']) || $_FILES['imagen']['error'] === UPLOAD_ERR_NO_FILE) {
+            return '';
+        }
+
+        $archivo = $_FILES['imagen'];
+        if ($archivo['error'] !== UPLOAD_ERR_OK) {
+            responder(['error' => 'Error al subir la imagen del banner (máximo 5 MB).'], 422);
+        }
+
+        if ($archivo['size'] > $this->tamanoMaxBytes) {
+            responder(['error' => 'La imagen del banner supera el límite de 5 MB.'], 422);
+        }
+
+        $extension = strtolower(pathinfo($archivo['name'], PATHINFO_EXTENSION));
+        $permitidas = ['jpg', 'jpeg', 'png', 'webp'];
+        if (!in_array($extension, $permitidas, true)) {
+            responder(['error' => 'Formato de banner no permitido. Usa JPG, PNG o WebP.'], 422);
+        }
+
+        if (function_exists('finfo_open')) {
+            $finfo = finfo_open(FILEINFO_MIME_TYPE);
+            $mime = finfo_file($finfo, $archivo['tmp_name']);
+            finfo_close($finfo);
+            $mimesPermitidos = ['image/jpeg', 'image/png', 'image/webp'];
+            if (!in_array($mime, $mimesPermitidos, true)) {
+                responder(['error' => 'El archivo seleccionado no es una imagen válida.'], 422);
+            }
+        }
+
+        if (!is_dir($this->carpetaImagenes)) {
+            mkdir($this->carpetaImagenes, 0775, true);
+        }
+
+        $nombreArchivo = 'torneo_' . time() . '_' . bin2hex(random_bytes(4)) . '.' . $extension;
+        $rutaDestino = $this->carpetaImagenes . '/' . $nombreArchivo;
+
+        if (!move_uploaded_file($archivo['tmp_name'], $rutaDestino)) {
+            responder(['error' => 'No se pudo guardar la imagen del banner en el servidor.'], 500);
+        }
+
+        return 'uploads/torneos/' . $nombreArchivo;
     }
 
     private function validarDatosTorneo($entrada) {
@@ -98,12 +148,19 @@ class TorneoController {
     }
 
     private function crear() {
-        $entrada = leerJsonEntrada();
-        if (!$entrada) {
-            responder(['error' => 'El cuerpo de la petición debe ser un JSON válido.'], 422);
+        $esMultipart = !empty($_POST) || !empty($_FILES);
+        $entrada = $esMultipart ? $_POST : leerJsonEntrada();
+
+        if (!is_array($entrada)) {
+            responder(['error' => 'Datos inválidos al crear el torneo.'], 422);
         }
 
         $datosValidos = $this->validarDatosTorneo($entrada);
+        $rutaBanner = $this->guardarImagenBanner();
+        if ($rutaBanner !== '') {
+            $datosValidos['imagen'] = $rutaBanner;
+        }
+
         $creado = $this->modelo->crear($datosValidos);
 
         if (!$creado) {
@@ -115,10 +172,11 @@ class TorneoController {
 
     private function actualizar() {
         $id = filter_var($_GET['id'] ?? null, FILTER_VALIDATE_INT);
-        $entrada = leerJsonEntrada();
+        $esMultipart = !empty($_POST) || !empty($_FILES);
+        $entrada = $esMultipart ? $_POST : leerJsonEntrada();
 
-        if (!$entrada) {
-            responder(['error' => 'El cuerpo de la petición debe ser un JSON válido.'], 422);
+        if (!is_array($entrada)) {
+            responder(['error' => 'Datos inválidos al actualizar el torneo.'], 422);
         }
 
         if ($id === false && isset($entrada['id'])) {
@@ -130,6 +188,11 @@ class TorneoController {
         }
 
         $datosValidos = $this->validarDatosTorneo($entrada);
+        $rutaBanner = $this->guardarImagenBanner();
+        if ($rutaBanner !== '') {
+            $datosValidos['imagen'] = $rutaBanner;
+        }
+
         $actualizado = $this->modelo->actualizar($id, $datosValidos);
 
         if ($actualizado === null) {
@@ -151,6 +214,13 @@ class TorneoController {
         $eliminado = $this->modelo->eliminar($id);
         if (!$eliminado) {
             responder(['error' => 'Torneo no encontrado o no se pudo eliminar.'], 404);
+        }
+
+        if (!empty($eliminado['imagen']) && strpos($eliminado['imagen'], 'uploads/torneos/') === 0) {
+            $rutaFisica = __DIR__ . '/../../' . $eliminado['imagen'];
+            if (file_exists($rutaFisica)) {
+                @unlink($rutaFisica);
+            }
         }
 
         responder(['mensaje' => 'Torneo eliminado correctamente.', 'id' => $id], 200);

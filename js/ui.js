@@ -9,6 +9,31 @@ const CLAVE_TEMA = 'ultihub_tema';
 const CLAVE_FAVORITOS = 'ultihub_favoritos';
 const CLAVE_AMIGOS = 'ultihub_amigos';
 
+let usuarioActual = null;
+
+export function obtenerUsuarioActual() {
+    return usuarioActual;
+}
+
+// Verifica si hay sesión iniciada antes de permitir acciones (inscribirse, subir clips, likes, favoritos, amigos)
+export function requerirSesionUI(accion = 'realizar esta acción') {
+    if (usuarioActual) return true;
+
+    mostrarAlerta({
+        title: 'Inicia sesión para continuar',
+        text: `Debes iniciar sesión o registrarte para poder ${accion}.`,
+        showCancelButton: true,
+        confirmButtonText: 'Iniciar sesión',
+        cancelButtonText: 'Cancelar'
+    }).then((res) => {
+        if (res.isConfirmed) {
+            window.location.href = `${BASE_RUTA}pages/login.html`;
+        }
+    });
+
+    return false;
+}
+
 // Evita inyección de HTML (XSS) al pintar textos recibidos desde la API
 export function escaparHtml(texto) {
     const div = document.createElement('div');
@@ -128,20 +153,25 @@ export async function actualizarBarraSesion() {
     const contenedorEscritorio = document.getElementById('acciones-sesion');
     const contenedorMovil = document.getElementById('acciones-sesion-movil');
 
-    if (!contenedorEscritorio && !contenedorMovil) return null;
-
     try {
         const res = await obtenerSesion();
         const usuario = res?.autenticado ? res.usuario : null;
+        usuarioActual = usuario;
 
-        if (usuario) {
+        if (usuario && (contenedorEscritorio || contenedorMovil)) {
             const enlaceAdmin = usuario.rol === 'admin'
                 ? `<a href="${BASE_RUTA}pages/admin.html" class="inicio__btn btn-admin-link">Panel Admin</a>`
                 : '';
 
             if (contenedorEscritorio) {
+                const avatarHtml = usuario.avatar_url
+                    ? `<img class="header-usuario__avatar" src="${escaparHtml(`${BASE_RUTA}${usuario.avatar_url}`)}" alt="Avatar">`
+                    : '🎮';
                 contenedorEscritorio.innerHTML = `
-                    <span class="header-usuario" title="Sesión activa">🎮 ${escaparHtml(usuario.gamertag)}</span>
+                    <a href="${BASE_RUTA}pages/ajustes.html" class="header-usuario" title="Ir a Ajustes / Editar perfil">
+                        ${avatarHtml}
+                        <span>${escaparHtml(usuario.gamertag)}</span>
+                    </a>
                     ${enlaceAdmin}
                     <button type="button" class="inicio__btn btn-cerrar-sesion" id="btn-logout-desktop">Salir</button>
                 `;
@@ -200,9 +230,25 @@ export function guardarAmigosGuardados(amigos) {
     localStorage.setItem(CLAVE_AMIGOS, JSON.stringify(amigos));
 }
 
+/* ==================== REPRODUCCIÓN ÚNICA DE VIDEO ==================== */
+
+// Evita que se reproduzcan dos videos al mismo tiempo usando fase de captura en document
+export function inicializarReproduccionUnica() {
+    document.addEventListener('play', (e) => {
+        if (e.target && e.target.tagName === 'VIDEO') {
+            document.querySelectorAll('video').forEach(video => {
+                if (video !== e.target && !video.paused) {
+                    video.pause();
+                }
+            });
+        }
+    }, true);
+}
+
 // Inicializa todos los componentes comunes en cualquier página del sitio
 export function inicializarUIComun() {
     inicializarMenuHamburguesa();
     inicializarTema();
+    inicializarReproduccionUnica();
     return actualizarBarraSesion();
 }

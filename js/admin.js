@@ -107,11 +107,25 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
 
         try {
+            const formData = new FormData();
+            formData.append('titulo', datos.titulo);
+            formData.append('juego', datos.juego);
+            formData.append('fecha', datos.fecha);
+            formData.append('cupos', String(datos.cupos));
+            formData.append('plataforma', datos.plataforma);
+            formData.append('premio', datos.premio);
+            formData.append('descripcion', datos.descripcion);
+
+            const archivoBanner = document.getElementById('admin-torneo-imagen')?.files[0];
+            if (archivoBanner) {
+                formData.append('imagen', archivoBanner);
+            }
+
             if (idEditando) {
-                await actualizarTorneo(idEditando, datos);
+                await actualizarTorneo(idEditando, formData);
                 msgTorneo.textContent = '✅ Torneo actualizado correctamente.';
             } else {
-                await crearTorneo(datos);
+                await crearTorneo(formData);
                 msgTorneo.textContent = '✅ Torneo creado correctamente.';
             }
             msgTorneo.className = 'torneos-form__mensaje torneos-form__mensaje--exito';
@@ -187,7 +201,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 <td>${escaparHtml(c.juego)}</td>
                 <td>${escaparHtml(c.categoria)}</td>
                 <td>${escaparHtml(c.autor)}</td>
-                <td>${c.video_url ? '✅ Subido' : 'Muestra'}</td>
+                <td>${c.video_url ? '🎬 Clip (Video)' : (c.tiene_imagen || c.imagen_url ? '🖼️ Post con imagen' : '📝 Post texto')}</td>
                 <td class="admin-tabla__acciones">
                     <button type="button" class="btn-editar" data-editar-clip="${c.id}">Editar</button>
                     <button type="button" class="btn-eliminar" data-eliminar-clip="${c.id}">Eliminar</button>

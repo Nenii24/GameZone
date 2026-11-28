@@ -47,6 +47,7 @@ class UsuarioController {
                 'plataforma' => $u['plataforma'],
                 'estado' => $u['estado'] ?? 'En línea',
                 'juego_actual' => $u['juego_actual'] ?? 'UltiHub',
+                'avatar_url' => $u['avatar_url'] ?? '',
                 'rol' => $u['rol']
             ];
         }, $usuarios);

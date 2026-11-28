@@ -43,6 +43,12 @@ export function obtenerTorneoPorId(id) {
 }
 
 export function crearTorneo(datos) {
+    if (datos instanceof FormData) {
+        return peticion('torneos.php', {
+            method: 'POST',
+            body: datos
+        });
+    }
     return peticion('torneos.php', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -51,6 +57,13 @@ export function crearTorneo(datos) {
 }
 
 export function actualizarTorneo(id, datos) {
+    if (datos instanceof FormData) {
+        datos.append('_method', 'PUT');
+        return peticion(`torneos.php?id=${encodeURIComponent(id)}`, {
+            method: 'POST',
+            body: datos
+        });
+    }
     return peticion(`torneos.php?id=${encodeURIComponent(id)}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
@@ -64,12 +77,20 @@ export function eliminarTorneo(id) {
     });
 }
 
-/* ==================== CLIPS (VIDEOS) ==================== */
+/* ==================== CLIPS Y PUBLICACIONES ==================== */
 
-export function obtenerClips(categoria = '') {
-    const query = categoria && categoria !== 'Todos'
-        ? `?categoria=${encodeURIComponent(categoria)}`
-        : '';
+export function obtenerClips(filtros = '') {
+    const params = new URLSearchParams();
+    if (typeof filtros === 'string') {
+        if (filtros && filtros !== 'Todos') params.set('categoria', filtros);
+    } else if (filtros && typeof filtros === 'object') {
+        if (filtros.categoria && filtros.categoria !== 'Todos') params.set('categoria', filtros.categoria);
+        if (filtros.tipo) params.set('tipo', filtros.tipo);
+        if (filtros.con_imagen !== undefined && filtros.con_imagen !== '') {
+            params.set('con_imagen', String(filtros.con_imagen));
+        }
+    }
+    const query = params.toString() ? `?${params.toString()}` : '';
     return peticion(`clips.php${query}`);
 }
 
@@ -132,6 +153,14 @@ export function cerrarSesion() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ accion: 'logout' })
+    });
+}
+
+export function actualizarPerfil(formData) {
+    formData.append('accion', 'actualizar_perfil');
+    return peticion('auth.php', {
+        method: 'POST',
+        body: formData
     });
 }
 

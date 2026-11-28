@@ -28,19 +28,12 @@
         </div>
 
         <div class="header__movil">
-            <button class="btn-tema header__btn-tema" id="btn-tema-movil" aria-label="Cambiar tema">
-                <span class="btn-tema__icono">☀️</span>
-            </button>
             <div id="acciones-sesion-movil">
                 <a href="login.html" class="header__login">Iniciar sesión</a>
             </div>
         </div>
 
         <div class="right registro-header__acciones">
-            <button class="btn-tema inicio__btn-tema" id="btn-tema" aria-label="Cambiar tema">
-                <span class="btn-tema__icono">☀️</span>
-                <span class="btn-tema__texto">Modo Claro</span>
-            </button>
             <div class="acciones-sesion" id="acciones-sesion">
                 <a href="login.html" class="inicio__btn">Iniciar sesión</a>
                 <a href="registro.html" class="inicio__btn">Registrarse</a>
@@ -84,6 +77,65 @@
     </nav>
 
     <main>
+        <!-- Sección de edición de perfil (solo visible si tienes sesión iniciada) -->
+        <section class="torneos-form-card" id="card-editar-perfil" style="display:none; margin-top:0;">
+            <h2 class="torneos-form-card__titulo">Editar mi perfil</h2>
+            <p class="torneos-form-card__subtitulo">Actualiza tu foto de perfil, Gamertag, plataforma o contraseña.</p>
+
+            <form class="torneos-form" id="form-editar-perfil" enctype="multipart/form-data" novalidate>
+                <div class="perfil-avatar-wrap">
+                    <div class="perfil-avatar" id="preview-avatar"></div>
+                    <div class="perfil-avatar-controles">
+                        <label for="perfil-avatar-input" class="tarjeta-torneo__btn-detalle" style="cursor:pointer; display:inline-block;">
+                            📷 Cambiar foto de perfil
+                        </label>
+                        <input type="file" id="perfil-avatar-input" name="avatar" accept="image/jpeg,image/png,image/webp" hidden>
+                        <small class="registro-ayuda">Formatos: JPG, PNG o WebP (máx. 3 MB)</small>
+                    </div>
+                </div>
+
+                <div class="torneos-form__grid">
+                    <div class="torneos-form__campo">
+                        <label for="perfil-gamertag">Gamertag</label>
+                        <input type="text" id="perfil-gamertag" name="gamertag" minlength="3" required>
+                    </div>
+
+                    <div class="torneos-form__campo">
+                        <label for="perfil-plataforma">Plataforma principal</label>
+                        <select id="perfil-plataforma" name="plataforma" required>
+                            <option value="pc">PC</option>
+                            <option value="switch">Nintendo Switch</option>
+                            <option value="playstation">PlayStation</option>
+                            <option value="xbox">Xbox</option>
+                        </select>
+                    </div>
+
+                    <div class="torneos-form__campo">
+                        <label for="perfil-actividad">Juego o estado actual</label>
+                        <input type="text" id="perfil-actividad" name="juego_actual" placeholder="Ej. Jugando Valorant">
+                    </div>
+                </div>
+
+                <div class="torneos-form__grid">
+                    <div class="torneos-form__campo">
+                        <label for="perfil-pass-actual">Contraseña actual (solo si deseas cambiarla)</label>
+                        <input type="password" id="perfil-pass-actual" name="password_actual" placeholder="********">
+                    </div>
+
+                    <div class="torneos-form__campo">
+                        <label for="perfil-pass-nueva">Nueva contraseña (opcional)</label>
+                        <input type="password" id="perfil-pass-nueva" name="password_nueva" placeholder="Mín. 8 caracteres, 1 número y 1 símbolo">
+                    </div>
+                </div>
+
+                <div class="torneos-form__mensaje" id="mensaje-perfil" aria-live="polite"></div>
+
+                <div class="torneos-form__acciones">
+                    <button type="submit" class="torneos-form__btn" id="btn-guardar-perfil">Guardar cambios</button>
+                </div>
+            </form>
+        </section>
+
         <section class="ajustes-grid">
             <article class="ajustes-card">
                 <h2>Cuenta y Sesión</h2>

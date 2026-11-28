@@ -2,9 +2,10 @@
  * Lógica de la página de Torneos (pages/torneos.html)
  * Consulta la API de torneos y permite filtrar por texto, plataforma y favoritos.
  */
-import { obtenerTorneos } from './api.js';
+import { BASE_RUTA, obtenerTorneos } from './api.js';
 import {
     inicializarUIComun,
+    requerirSesionUI,
     escaparHtml,
     formatearFecha,
     mostrarAlerta,
@@ -52,31 +53,41 @@ document.addEventListener('DOMContentLoaded', () => {
         filtrados.forEach(torneo => {
             const esFav = favoritos.includes(torneo.id);
             const fechaLegible = formatearFecha(torneo.fecha);
+            const rutaBanner = `${BASE_RUTA}${torneo.imagen || 'assets/img/over.jpg'}`;
 
             const card = document.createElement('article');
             card.className = 'tarjeta-torneo';
+            card.title = `Ver detalles de ${torneo.titulo}`;
             card.innerHTML = `
-                <div class="tarjeta-torneo__top">
-                    <span class="tarjeta-torneo__juego">${escaparHtml(torneo.juego)}</span>
-                    <span class="tarjeta-torneo__badge">#${escaparHtml(torneo.id)}</span>
-                </div>
-                <h3 class="tarjeta-torneo__titulo">${escaparHtml(torneo.titulo)}</h3>
-                <ul class="tarjeta-torneo__detalles">
-                    <li>📅 Fecha: ${escaparHtml(fechaLegible)}</li>
-                    <li>👥 Cupos: ${escaparHtml(torneo.cupos)} participantes</li>
-                    <li>🎮 Plataforma: ${escaparHtml(torneo.plataforma)}</li>
-                    <li>🏅 Premio: ${escaparHtml(torneo.premio || 'Por definir')}</li>
-                </ul>
-                <div class="tarjeta-torneo__acciones">
-                    <button type="button" class="tarjeta-torneo__btn-inscribir">Inscribirse</button>
-                    <a href="detalle.html?tipo=torneo&id=${encodeURIComponent(torneo.id)}" class="tarjeta-torneo__btn-detalle">Detalle</a>
-                    <button type="button" class="tarjeta-torneo__btn-fav ${esFav ? 'favorito' : ''}">
-                        ${esFav ? '★' : '☆'}
-                    </button>
+                <img class="tarjeta-torneo__banner" src="${escaparHtml(rutaBanner)}" alt="${escaparHtml(torneo.titulo)}" loading="lazy">
+                <div class="tarjeta-torneo__cuerpo">
+                    <div class="tarjeta-torneo__top">
+                        <span class="tarjeta-torneo__juego">${escaparHtml(torneo.juego)}</span>
+                        <span class="tarjeta-torneo__badge">#${escaparHtml(torneo.id)}</span>
+                    </div>
+                    <h3 class="tarjeta-torneo__titulo">${escaparHtml(torneo.titulo)}</h3>
+                    <ul class="tarjeta-torneo__detalles">
+                        <li>📅 ${escaparHtml(fechaLegible)}</li>
+                        <li>👥 ${escaparHtml(torneo.cupos)} participantes</li>
+                        <li>🎮 ${escaparHtml(torneo.plataforma)}</li>
+                        <li>🏅 ${escaparHtml(torneo.premio || 'Por definir')}</li>
+                    </ul>
+                    <div class="tarjeta-torneo__acciones">
+                        <button type="button" class="tarjeta-torneo__btn-inscribir">Inscribirse</button>
+                        <button type="button" class="tarjeta-torneo__btn-fav ${esFav ? 'favorito' : ''}">
+                            ${esFav ? '★' : '☆'}
+                        </button>
+                    </div>
                 </div>
             `;
 
-            card.querySelector('.tarjeta-torneo__btn-inscribir')?.addEventListener('click', () => {
+            card.addEventListener('click', () => {
+                window.location.href = `detalle.html?tipo=torneo&id=${encodeURIComponent(torneo.id)}`;
+            });
+
+            card.querySelector('.tarjeta-torneo__btn-inscribir')?.addEventListener('click', (e) => {
+                e.stopPropagation();
+                if (!requerirSesionUI('inscribirte a un torneo')) return;
                 mostrarAlerta({
                     title: `¿Inscribirse a ${torneo.titulo}?`,
                     text: `Juego: ${torneo.juego} • Fecha: ${fechaLegible}`,
@@ -94,7 +105,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 });
             });
 
-            card.querySelector('.tarjeta-torneo__btn-fav')?.addEventListener('click', () => {
+            card.querySelector('.tarjeta-torneo__btn-fav')?.addEventListener('click', (e) => {
+                e.stopPropagation();
+                if (!requerirSesionUI('guardar torneos en favoritos')) return;
                 let actuales = obtenerFavoritos();
                 actuales = actuales.includes(torneo.id)
                     ? actuales.filter(id => id !== torneo.id)

@@ -6,6 +6,7 @@
 import { obtenerTorneos, obtenerClips, darLikeClip } from './api.js';
 import {
     inicializarUIComun,
+    requerirSesionUI,
     escaparHtml,
     formatearFecha,
     mostrarAlerta,
@@ -23,13 +24,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const contenedorClips = document.getElementById('contenedor-clips');
     const estadoClips = document.getElementById('estado-clips');
-    const filtrosClips = document.getElementById('filtros-clips');
+    const btnAbrirFiltro = document.getElementById('btn-abrir-filtro');
+    const menuFiltro = document.getElementById('menu-filtro');
+    const filtroDropdown = document.getElementById('filtro-dropdown');
     const inputBusqueda = document.getElementById('busqueda');
 
     let listaTorneos = [];
     let listaClips = [];
     let mostrarSoloFavoritos = false;
-    let categoriaActiva = 'Todos';
+    let filtroClipsActivo = 'todos';
     let textoBusqueda = '';
 
     const actualizarContadorFavoritos = () => {
@@ -70,30 +73,41 @@ document.addEventListener('DOMContentLoaded', () => {
         visibles.forEach(torneo => {
             const esFav = favoritos.includes(torneo.id);
             const fechaLegible = formatearFecha(torneo.fecha);
+            const rutaBanner = torneo.imagen || 'assets/img/over.jpg';
 
             const tarjeta = document.createElement('article');
             tarjeta.className = 'tarjeta-torneo';
+            tarjeta.title = `Ver detalles de ${torneo.titulo}`;
             tarjeta.innerHTML = `
-                <div class="tarjeta-torneo__top">
-                    <span class="tarjeta-torneo__juego">${escaparHtml(torneo.juego)}</span>
-                    <span class="tarjeta-torneo__badge">#${escaparHtml(torneo.id)}</span>
-                </div>
-                <h3 class="tarjeta-torneo__titulo">${escaparHtml(torneo.titulo)}</h3>
-                <ul class="tarjeta-torneo__detalles">
-                    <li>📅 Fecha: ${escaparHtml(fechaLegible)}</li>
-                    <li>👥 Cupos: ${escaparHtml(torneo.cupos)} participantes</li>
-                    <li>🎮 Plataforma: ${escaparHtml(torneo.plataforma)}</li>
-                </ul>
-                <div class="tarjeta-torneo__acciones">
-                    <button type="button" class="tarjeta-torneo__btn-inscribir">Inscribirse</button>
-                    <a href="pages/detalle.html?tipo=torneo&id=${encodeURIComponent(torneo.id)}" class="tarjeta-torneo__btn-detalle">Detalle</a>
-                    <button type="button" class="tarjeta-torneo__btn-fav ${esFav ? 'favorito' : ''}" title="Guardar en favoritos">
-                        ${esFav ? '★' : '☆'}
-                    </button>
+                <img class="tarjeta-torneo__banner" src="${escaparHtml(rutaBanner)}" alt="${escaparHtml(torneo.titulo)}" loading="lazy">
+                <div class="tarjeta-torneo__cuerpo">
+                    <div class="tarjeta-torneo__top">
+                        <span class="tarjeta-torneo__juego">${escaparHtml(torneo.juego)}</span>
+                        <span class="tarjeta-torneo__badge">#${escaparHtml(torneo.id)}</span>
+                    </div>
+                    <h3 class="tarjeta-torneo__titulo">${escaparHtml(torneo.titulo)}</h3>
+                    <ul class="tarjeta-torneo__detalles">
+                        <li>📅 ${escaparHtml(fechaLegible)}</li>
+                        <li>👥 ${escaparHtml(torneo.cupos)} participantes</li>
+                        <li>🎮 ${escaparHtml(torneo.plataforma)}</li>
+                    </ul>
+                    <div class="tarjeta-torneo__acciones">
+                        <button type="button" class="tarjeta-torneo__btn-inscribir">Inscribirse</button>
+                        <button type="button" class="tarjeta-torneo__btn-fav ${esFav ? 'favorito' : ''}" title="Guardar en favoritos">
+                            ${esFav ? '★' : '☆'}
+                        </button>
+                    </div>
                 </div>
             `;
 
-            tarjeta.querySelector('.tarjeta-torneo__btn-inscribir')?.addEventListener('click', () => {
+            // Al pulsar la tarjeta del torneo abrimos su página de detalles
+            tarjeta.addEventListener('click', () => {
+                window.location.href = `pages/detalle.html?tipo=torneo&id=${encodeURIComponent(torneo.id)}`;
+            });
+
+            tarjeta.querySelector('.tarjeta-torneo__btn-inscribir')?.addEventListener('click', (e) => {
+                e.stopPropagation();
+                if (!requerirSesionUI('inscribirte a un torneo')) return;
                 mostrarAlerta({
                     title: `¿Inscribirse a ${torneo.titulo}?`,
                     text: `Juego: ${torneo.juego} • Fecha: ${fechaLegible}`,
@@ -111,7 +125,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 });
             });
 
-            tarjeta.querySelector('.tarjeta-torneo__btn-fav')?.addEventListener('click', () => {
+            tarjeta.querySelector('.tarjeta-torneo__btn-fav')?.addEventListener('click', (e) => {
+                e.stopPropagation();
+                if (!requerirSesionUI('guardar torneos en favoritos')) return;
                 let actuales = obtenerFavoritos();
                 const yaExiste = actuales.includes(torneo.id);
                 actuales = yaExiste
@@ -145,21 +161,39 @@ document.addEventListener('DOMContentLoaded', () => {
         estadoClips.innerHTML = '';
 
         visibles.forEach(clip => {
-            const mediaHtml = clip.video_url
-                ? `<video class="tarjeta-video__player" controls preload="metadata">
-                        <source src="${escaparHtml(clip.video_url)}" type="video/mp4">
-                        Tu navegador no soporta la reproducción de video HTML5.
-                   </video>`
-                : `<div class="tarjeta-video__sin-video">
-                        <strong>🎬 Clip de muestra (${escaparHtml(clip.juego)})</strong>
-                        <span>Sube un archivo .mp4 o .webm desde la sección Clips para reproducirlo aquí.</span>
-                   </div>`;
+            let etiquetaTexto = '📝 Post';
+            let etiquetaClase = 'badge-tipo--texto';
+            if (clip.tipo === 'clip' || clip.video_url) {
+                etiquetaTexto = '🎬 Clip';
+                etiquetaClase = 'badge-tipo--clip';
+            } else if (clip.tiene_imagen || clip.imagen_url) {
+                etiquetaTexto = '🖼️ Post con imagen';
+                etiquetaClase = 'badge-tipo--imagen';
+            }
 
+            let mediaHtml = '';
+            if (clip.video_url) {
+                mediaHtml = `<div class="tarjeta-video__media">
+                        <video class="tarjeta-video__player" controls preload="metadata">
+                            <source src="${escaparHtml(clip.video_url)}" type="video/mp4">
+                            Tu navegador no soporta la reproducción de video HTML5.
+                        </video>
+                    </div>`;
+            } else if (clip.imagen_url) {
+                mediaHtml = `<div class="tarjeta-post__media">
+                        <img class="tarjeta-post__imagen" src="${escaparHtml(clip.imagen_url)}" alt="${escaparHtml(clip.titulo)}" loading="lazy">
+                    </div>`;
+            }
+
+            const esSoloTexto = !clip.video_url && !clip.imagen_url;
             const tarjeta = document.createElement('article');
-            tarjeta.className = 'tarjeta-video';
+            tarjeta.className = esSoloTexto ? 'tarjeta-video tarjeta-video--texto' : 'tarjeta-video';
             tarjeta.innerHTML = `
                 <header class="tarjeta-video__header">
                     <div class="tarjeta-video__info">
+                        <div class="feed-meta-superior">
+                            <span class="badge-tipo ${etiquetaClase}">${etiquetaTexto}</span>
+                        </div>
                         <h3 class="tarjeta-video__titulo">${escaparHtml(clip.titulo)}</h3>
                         <p class="tarjeta-video__descripcion">${escaparHtml(clip.descripcion)}</p>
                     </div>
@@ -171,7 +205,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     </div>
                 </header>
 
-                <div class="tarjeta-video__media">${mediaHtml}</div>
+                ${mediaHtml}
 
                 <div class="tarjeta-video__footer">
                     <span class="tarjeta-video__tag">${escaparHtml(clip.juego)} • ${escaparHtml(clip.categoria)}</span>
@@ -183,6 +217,7 @@ document.addEventListener('DOMContentLoaded', () => {
             `;
 
             tarjeta.querySelector('.btn-like')?.addEventListener('click', async (e) => {
+                if (!requerirSesionUI('dar me gusta a un clip')) return;
                 const btn = e.currentTarget;
                 btn.disabled = true;
                 try {
@@ -211,9 +246,14 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     const cargarClips = async () => {
-        estadoClips.innerHTML = '<div class="torneos-api__cargando">⏳ Cargando clips...</div>';
+        estadoClips.innerHTML = '<div class="torneos-api__cargando">⏳ Cargando publicaciones...</div>';
         try {
-            listaClips = await obtenerClips(categoriaActiva);
+            let filtrosApi = {};
+            if (filtroClipsActivo === 'clip') filtrosApi = { tipo: 'clip' };
+            else if (filtroClipsActivo === 'post-imagen') filtrosApi = { tipo: 'post', con_imagen: 1 };
+            else if (filtroClipsActivo === 'post-texto') filtrosApi = { tipo: 'post', con_imagen: 0 };
+
+            listaClips = await obtenerClips(filtrosApi);
             renderizarClips();
         } catch (error) {
             estadoClips.innerHTML = `<div class="torneos-api__error"><p>⚠️ ${escaparHtml(error.message)}</p></div>`;
@@ -227,13 +267,31 @@ document.addEventListener('DOMContentLoaded', () => {
 
     btnRecargarTorneos?.addEventListener('click', cargarTorneos);
 
-    filtrosClips?.addEventListener('click', (e) => {
-        const btn = e.target.closest('.comunidad__btn');
-        if (!btn) return;
-        filtrosClips.querySelectorAll('.comunidad__btn').forEach(b => b.classList.remove('comunidad__btn--activo'));
-        btn.classList.add('comunidad__btn--activo');
-        categoriaActiva = btn.dataset.categoria || 'Todos';
+    btnAbrirFiltro?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const abierto = !menuFiltro.hidden;
+        menuFiltro.hidden = abierto;
+        btnAbrirFiltro.setAttribute('aria-expanded', String(!abierto));
+    });
+
+    menuFiltro?.addEventListener('click', (e) => {
+        const opcion = e.target.closest('.filtro-dropdown__opcion');
+        if (!opcion) return;
+        menuFiltro.querySelectorAll('.filtro-dropdown__opcion').forEach(o => o.classList.remove('activo'));
+        opcion.classList.add('activo');
+        filtroClipsActivo = opcion.dataset.filtro || 'todos';
+        btnAbrirFiltro.textContent = `☰ ${opcion.dataset.etiqueta || 'Filtrar'}`;
+        btnAbrirFiltro.classList.toggle('filtro-dropdown__btn--activo', filtroClipsActivo !== 'todos');
+        menuFiltro.hidden = true;
+        btnAbrirFiltro.setAttribute('aria-expanded', 'false');
         cargarClips();
+    });
+
+    document.addEventListener('click', (e) => {
+        if (filtroDropdown && menuFiltro && !filtroDropdown.contains(e.target)) {
+            menuFiltro.hidden = true;
+            btnAbrirFiltro?.setAttribute('aria-expanded', 'false');
+        }
     });
 
     inputBusqueda?.addEventListener('input', () => {

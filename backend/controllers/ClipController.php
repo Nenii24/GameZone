@@ -4,18 +4,23 @@ require_once __DIR__ . '/../helpers.php';
 require_once __DIR__ . '/../models/ClipModel.php';
 
 /*
- * Controlador de Clips (MVC - Capa de Lógica, Validaciones y Subida de Videos)
- * Permite listar clips, ver detalle, subir videos directamente al servidor (.mp4/.webm),
- * dar like, y (como admin) editar o eliminar clips.
+ * Controlador de Clips y Publicaciones (MVC - Lógica, Validaciones y Clasificación Automática)
+ * Clasifica automáticamente cada publicación según el archivo adjunto:
+ *   - Sin archivo       -> tipo: 'post', tiene_imagen: false
+ *   - Con imagen        -> tipo: 'post', tiene_imagen: true  (uploads/imagenes/)
+ *   - Con video         -> tipo: 'clip', tiene_imagen: false (uploads/videos/)
  */
 class ClipController {
     private $modelo;
     private $carpetaVideos;
-    private $tamanoMaxBytes = 15728640; // 15 MB máximo
+    private $carpetaImagenes;
+    private $tamanoMaxVideo = 15728640;  // 15 MB máximo para videos
+    private $tamanoMaxImagen = 5242880;  // 5 MB máximo para imágenes
 
     public function __construct() {
         $this->modelo = new ClipModel();
         $this->carpetaVideos = __DIR__ . '/../../uploads/videos';
+        $this->carpetaImagenes = __DIR__ . '/../../uploads/imagenes';
     }
 
     public function manejarPeticion() {
@@ -24,11 +29,13 @@ class ClipController {
         if ($metodo === 'GET') {
             $this->listarODetalle();
         } elseif ($metodo === 'POST') {
+            requerirSesion();
             $this->crear();
         } elseif ($metodo === 'PUT') {
             requerirAdmin();
             $this->actualizar();
         } elseif ($metodo === 'PATCH') {
+            requerirSesion();
             $this->darLike();
         } elseif ($metodo === 'DELETE') {
             requerirAdmin();
@@ -43,92 +50,135 @@ class ClipController {
         if (isset($_GET['id'])) {
             $id = filter_var($_GET['id'], FILTER_VALIDATE_INT);
             if ($id === false) {
-                responder(['error' => 'ID de clip inválido.'], 400);
+                responder(['error' => 'ID de publicación inválido.'], 400);
             }
             $clip = $this->modelo->obtenerPorId($id);
             if (!$clip) {
-                responder(['error' => 'Clip no encontrado.'], 404);
+                responder(['error' => 'Publicación no encontrada.'], 404);
             }
             responder($clip, 200);
         }
 
         $categoria = isset($_GET['categoria']) ? trim($_GET['categoria']) : '';
-        responder($this->modelo->obtenerTodos($categoria), 200);
+        $tipo = isset($_GET['tipo']) ? trim($_GET['tipo']) : '';
+        $conImagen = isset($_GET['con_imagen']) ? trim($_GET['con_imagen']) : '';
+
+        responder($this->modelo->obtenerTodos($categoria, $tipo, $conImagen), 200);
     }
 
-    // Procesa la subida de un archivo de video real mediante $_FILES['video']
-    private function guardarVideoSubido() {
-        if (!isset($_FILES['video']) || $_FILES['video']['error'] === UPLOAD_ERR_NO_FILE) {
-            return '';
+    // Procesa el archivo subido (en $_FILES['archivo'] o $_FILES['video']) y clasifica automáticamente
+    private function procesarArchivoMultimedia() {
+        $archivo = null;
+        if (isset($_FILES['archivo']) && $_FILES['archivo']['error'] !== UPLOAD_ERR_NO_FILE) {
+            $archivo = $_FILES['archivo'];
+        } elseif (isset($_FILES['video']) && $_FILES['video']['error'] !== UPLOAD_ERR_NO_FILE) {
+            $archivo = $_FILES['video'];
         }
 
-        $archivo = $_FILES['video'];
+        // Caso 1: Solo texto (sin archivo adjunto) -> Post sin imagen
+        if ($archivo === null) {
+            return [
+                'tipo' => 'post',
+                'tiene_imagen' => false,
+                'video_url' => '',
+                'imagen_url' => ''
+            ];
+        }
 
         if ($archivo['error'] !== UPLOAD_ERR_OK) {
-            responder(['error' => 'Error al subir el archivo de video. Verifica que no exceda el límite del servidor (15 MB).'], 422);
+            responder(['error' => 'Error al subir el archivo. Verifica que no supere el límite permitido del servidor.'], 422);
         }
 
-        if ($archivo['size'] > $this->tamanoMaxBytes) {
-            responder(['error' => 'El video supera el tamaño máximo permitido de 15 MB.'], 422);
-        }
-
-        // Validamos extensión permitida
         $extension = strtolower(pathinfo($archivo['name'], PATHINFO_EXTENSION));
-        $extensionesPermitidas = ['mp4', 'webm'];
-        if (!in_array($extension, $extensionesPermitidas, true)) {
-            responder(['error' => 'Formato no permitido. Solo se aceptan videos .mp4 o .webm.'], 422);
-        }
+        $extVideos = ['mp4', 'webm'];
+        $extImagenes = ['jpg', 'jpeg', 'png', 'webp'];
 
-        // Validamos tipo MIME real del archivo cuando finfo está disponible
+        $mime = '';
         if (function_exists('finfo_open')) {
             $finfo = finfo_open(FILEINFO_MIME_TYPE);
             $mime = finfo_file($finfo, $archivo['tmp_name']);
             finfo_close($finfo);
-            $mimesPermitidos = ['video/mp4', 'video/webm', 'application/octet-stream'];
-            if (!in_array($mime, $mimesPermitidos, true)) {
-                responder(['error' => 'El archivo subido no corresponde a un video válido.'], 422);
+        }
+
+        // Caso 2: Video -> Clasificado como Clip
+        if (in_array($extension, $extVideos, true)) {
+            if ($archivo['size'] > $this->tamanoMaxVideo) {
+                responder(['error' => 'El video supera el tamaño máximo permitido de 15 MB.'], 422);
             }
+            $mimesVideo = ['video/mp4', 'video/webm', 'application/octet-stream'];
+            if ($mime !== '' && !in_array($mime, $mimesVideo, true)) {
+                responder(['error' => 'El archivo subido no corresponde a un video válido (.mp4 o .webm).'], 422);
+            }
+
+            if (!is_dir($this->carpetaVideos)) {
+                mkdir($this->carpetaVideos, 0775, true);
+            }
+
+            $nombreArchivo = 'clip_' . time() . '_' . bin2hex(random_bytes(4)) . '.' . $extension;
+            if (!move_uploaded_file($archivo['tmp_name'], $this->carpetaVideos . '/' . $nombreArchivo)) {
+                responder(['error' => 'No se pudo guardar el video en el servidor.'], 500);
+            }
+
+            return [
+                'tipo' => 'clip',
+                'tiene_imagen' => false,
+                'video_url' => 'uploads/videos/' . $nombreArchivo,
+                'imagen_url' => ''
+            ];
         }
 
-        if (!is_dir($this->carpetaVideos)) {
-            mkdir($this->carpetaVideos, 0775, true);
+        // Caso 3: Imagen -> Clasificado como Post con imagen
+        if (in_array($extension, $extImagenes, true)) {
+            if ($archivo['size'] > $this->tamanoMaxImagen) {
+                responder(['error' => 'La imagen supera el tamaño máximo permitido de 5 MB.'], 422);
+            }
+            $mimesImagen = ['image/jpeg', 'image/png', 'image/webp'];
+            if ($mime !== '' && !in_array($mime, $mimesImagen, true)) {
+                responder(['error' => 'El archivo subido no corresponde a una imagen válida (.jpg, .png o .webp).'], 422);
+            }
+
+            if (!is_dir($this->carpetaImagenes)) {
+                mkdir($this->carpetaImagenes, 0775, true);
+            }
+
+            $nombreArchivo = 'post_' . time() . '_' . bin2hex(random_bytes(4)) . '.' . $extension;
+            if (!move_uploaded_file($archivo['tmp_name'], $this->carpetaImagenes . '/' . $nombreArchivo)) {
+                responder(['error' => 'No se pudo guardar la imagen en el servidor.'], 500);
+            }
+
+            return [
+                'tipo' => 'post',
+                'tiene_imagen' => true,
+                'video_url' => '',
+                'imagen_url' => 'uploads/imagenes/' . $nombreArchivo
+            ];
         }
 
-        // Generamos un nombre único para evitar sobrescribir otros videos
-        $nombreArchivo = 'clip_' . time() . '_' . bin2hex(random_bytes(4)) . '.' . $extension;
-        $rutaDestino = $this->carpetaVideos . '/' . $nombreArchivo;
-
-        if (!move_uploaded_file($archivo['tmp_name'], $rutaDestino)) {
-            responder(['error' => 'No se pudo guardar el video en el servidor.'], 500);
-        }
-
-        return 'uploads/videos/' . $nombreArchivo;
+        responder(['error' => 'Formato no permitido. Sube una imagen (.jpg, .png, .webp) o un video (.mp4, .webm).'], 422);
     }
 
     private function crear() {
-        // Aceptamos tanto multipart/form-data (con archivo de video) como JSON
         $esMultipart = !empty($_POST) || !empty($_FILES);
         $entrada = $esMultipart ? $_POST : leerJsonEntrada();
 
         if (!is_array($entrada)) {
-            responder(['error' => 'Datos inválidos al crear el clip.'], 422);
+            responder(['error' => 'Datos inválidos al crear la publicación.'], 422);
         }
 
         $titulo = isset($entrada['titulo']) ? trim($entrada['titulo']) : '';
         $descripcion = isset($entrada['descripcion']) ? trim($entrada['descripcion']) : '';
         $juego = isset($entrada['juego']) ? trim($entrada['juego']) : '';
-        $categoria = isset($entrada['categoria']) ? trim($entrada['categoria']) : 'Clips';
+        $categoria = isset($entrada['categoria']) ? trim($entrada['categoria']) : '';
 
-        // Si el usuario tiene sesión activa usamos su gamertag; si no, el campo autor o 'Invitado'
         $usuarioSesion = obtenerUsuarioSesion();
-        $autor = $usuarioSesion['gamertag'] ?? (isset($entrada['autor']) && trim($entrada['autor']) !== '' ? trim($entrada['autor']) : 'GamerInvitado');
+        $autor = $usuarioSesion['gamertag'] ?? 'Gamer';
 
         $errores = [];
         if ($titulo === '' || longitudTexto($titulo) < 3) {
-            $errores[] = 'El título del clip debe tener al menos 3 caracteres.';
+            $errores[] = 'El título debe tener al menos 3 caracteres.';
         }
         if ($descripcion === '' || longitudTexto($descripcion) < 5) {
-            $errores[] = 'La descripción debe tener al menos 5 caracteres.';
+            $errores[] = 'El contenido o descripción debe tener al menos 5 caracteres.';
         }
         if ($juego === '' || longitudTexto($juego) < 2) {
             $errores[] = 'Indica el nombre del juego (mínimo 2 caracteres).';
@@ -138,22 +188,24 @@ class ClipController {
             responder(['error' => implode(' ', $errores), 'errores' => $errores], 422);
         }
 
-        $videoUrl = $this->guardarVideoSubido();
-        if ($videoUrl === '' && empty($usuarioSesion)) {
-            responder(['error' => 'Debes seleccionar un archivo de video (.mp4 o .webm) para subir tu clip.'], 422);
-        }
+        // Clasificamos automáticamente según si subió video, imagen o solo texto
+        $media = $this->procesarArchivoMultimedia();
+        $categoriaFinal = $categoria !== '' ? $categoria : ($media['tipo'] === 'clip' ? 'Clips' : 'Comunidad');
 
         $creado = $this->modelo->crear([
             'titulo' => $titulo,
             'descripcion' => $descripcion,
             'juego' => $juego,
-            'categoria' => $categoria !== '' ? $categoria : 'Clips',
+            'categoria' => $categoriaFinal,
+            'tipo' => $media['tipo'],
+            'tiene_imagen' => $media['tiene_imagen'],
             'autor' => $autor,
-            'video_url' => $videoUrl
+            'video_url' => $media['video_url'],
+            'imagen_url' => $media['imagen_url']
         ]);
 
         if (!$creado) {
-            responder(['error' => 'No se pudo guardar el clip en el servidor.'], 500);
+            responder(['error' => 'No se pudo guardar la publicación en el servidor.'], 500);
         }
 
         responder($creado, 201);
@@ -172,7 +224,7 @@ class ClipController {
         }
 
         if ($id === false || $id === null) {
-            responder(['error' => 'ID de clip inválido.'], 400);
+            responder(['error' => 'ID de publicación inválido.'], 400);
         }
 
         $titulo = trim($entrada['titulo'] ?? '');
@@ -192,7 +244,7 @@ class ClipController {
         ]);
 
         if ($actualizado === null) {
-            responder(['error' => 'Clip no encontrado.'], 404);
+            responder(['error' => 'Publicación no encontrada.'], 404);
         }
 
         responder($actualizado, 200);
@@ -201,12 +253,12 @@ class ClipController {
     private function darLike() {
         $id = filter_var($_GET['id'] ?? null, FILTER_VALIDATE_INT);
         if ($id === false || $id === null) {
-            responder(['error' => 'ID de clip inválido.'], 400);
+            responder(['error' => 'ID de publicación inválido.'], 400);
         }
 
         $actualizado = $this->modelo->darLike($id);
         if (!$actualizado) {
-            responder(['error' => 'Clip no encontrado.'], 404);
+            responder(['error' => 'Publicación no encontrada.'], 404);
         }
 
         responder($actualizado, 200);
@@ -215,22 +267,28 @@ class ClipController {
     private function eliminar() {
         $id = filter_var($_GET['id'] ?? null, FILTER_VALIDATE_INT);
         if ($id === false || $id === null) {
-            responder(['error' => 'ID de clip inválido.'], 400);
+            responder(['error' => 'ID de publicación inválido.'], 400);
         }
 
         $eliminado = $this->modelo->eliminar($id);
         if (!$eliminado) {
-            responder(['error' => 'Clip no encontrado.'], 404);
+            responder(['error' => 'Publicación no encontrada.'], 404);
         }
 
-        // Si el clip tenía un video subido en uploads/videos/, también borramos el archivo del disco
+        // Eliminamos del disco el video o imagen asociada si se subió al servidor
         if (!empty($eliminado['video_url']) && strpos($eliminado['video_url'], 'uploads/videos/') === 0) {
             $rutaFisica = __DIR__ . '/../../' . $eliminado['video_url'];
             if (file_exists($rutaFisica)) {
                 @unlink($rutaFisica);
             }
         }
+        if (!empty($eliminado['imagen_url']) && strpos($eliminado['imagen_url'], 'uploads/imagenes/') === 0) {
+            $rutaFisica = __DIR__ . '/../../' . $eliminado['imagen_url'];
+            if (file_exists($rutaFisica)) {
+                @unlink($rutaFisica);
+            }
+        }
 
-        responder(['mensaje' => 'Clip eliminado correctamente.', 'id' => $id], 200);
+        responder(['mensaje' => 'Publicación eliminada correctamente.', 'id' => $id], 200);
     }
 }

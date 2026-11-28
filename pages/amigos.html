@@ -28,9 +28,6 @@
         </div>
 
         <div class="header__movil">
-            <button class="btn-tema header__btn-tema" id="btn-tema-movil" aria-label="Cambiar tema">
-                <span class="btn-tema__icono">☀️</span>
-            </button>
             <div id="acciones-sesion-movil">
                 <a href="login.html" class="header__login">Iniciar sesión</a>
             </div>
@@ -38,10 +35,6 @@
 
         <search class="right">
             <input class="inicio__busqueda" size="40" type="text" id="busqueda-amigos" placeholder="🔍 Buscar gamertag o juego..." />
-            <button class="btn-tema inicio__btn-tema" id="btn-tema" aria-label="Cambiar tema">
-                <span class="btn-tema__icono">☀️</span>
-                <span class="btn-tema__texto">Modo Claro</span>
-            </button>
             <div class="acciones-sesion" id="acciones-sesion">
                 <a href="login.html" class="inicio__btn">Iniciar sesión</a>
                 <a href="registro.html" class="inicio__btn">Registrarse</a>
@@ -85,11 +78,26 @@
     </nav>
 
     <main>
-        <section class="torneos-api">
+        <!-- Vista cuando el usuario NO ha iniciado sesión -->
+        <section class="amigos-sin-sesion" id="amigos-sin-sesion" style="display:none;">
+            <div class="amigos-sin-sesion__card">
+                <span class="amigos-sin-sesion__icono">👥</span>
+                <h2>Inicia sesión para unirte a la comunidad de UltiHub</h2>
+                <p>Conecta con otros gamers, administra tu lista de amigos y mira a qué están jugando tus compañeros de escuadra.</p>
+                <div class="amigos-sin-sesion__acciones">
+                    <a href="login.html" class="torneos-form__btn">Iniciar sesión</a>
+                    <a href="registro.html" class="tarjeta-torneo__btn-detalle">Crear cuenta</a>
+                </div>
+            </div>
+        </section>
+
+        <!-- Vista cuando el usuario SÍ tiene sesión iniciada -->
+        <section class="torneos-api" id="amigos-contenido" style="display:none;">
             <div class="torneos-api__cabecera">
-                <h2 class="torneos-api__titulo">Comunidad de Jugadores</h2>
+                <h2 class="torneos-api__titulo" id="titulo-seccion-amigos">Mis Amigos</h2>
                 <div class="torneos-api__controles">
-                    <button type="button" class="torneos-api__btn-filtro" id="btn-solo-amigos">👥 Mis amigos (0)</button>
+                    <button type="button" class="torneos-api__btn-filtro activo" id="btn-ver-mis-amigos">👥 Mis amigos (0)</button>
+                    <button type="button" class="torneos-api__btn-recargar" id="btn-explorar-gamers">🔍 Buscar jugadores</button>
                 </div>
             </div>
 

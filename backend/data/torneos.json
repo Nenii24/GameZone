@@ -42,5 +42,16 @@
         "plataforma": "PC",
         "premio": "Cofres Hextech + Skin épica",
         "imagen": "assets\/img\/overwatch-juno.jpeg"
+    },
+    {
+        "id": 5,
+        "titulo": "Overwatch Final Cup",
+        "juego": "Overwatch",
+        "descripcion": "Torneo oficial organizado en UltiHub.",
+        "fecha": "2026-11-18",
+        "cupos": 12,
+        "plataforma": "Crossplay",
+        "premio": "2000 Monedas",
+        "imagen": "assets\/img\/over.jpg"
     }
 ]

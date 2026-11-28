@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>UltiHub - Clips</title>
+    <title>UltiHub - Clips y Posts</title>
     <link rel="stylesheet" href="../css/style.css">
     <link href="https://fonts.cdnfonts.com/css/tahoma" rel="stylesheet">
     <link href="https://fonts.cdnfonts.com/css/helvetica-neue-5" rel="stylesheet">
@@ -22,26 +22,19 @@
                 <img class="header__logo" src="../assets/img/logotipo-ultihub-sin-fondo.svg" alt="Logo UltiHub" width="130" loading="lazy">
             </a>
             <div>
-                <h1>Clips de la Comunidad 🎬</h1>
-                <h2>Sube tus mejores jugadas directamente a la página</h2>
+                <h1>Feed de Clips y Posts 🎬</h1>
+                <h2>Desliza las jugadas, capturas y publicaciones de la comunidad</h2>
             </div>
         </div>
 
         <div class="header__movil">
-            <button class="btn-tema header__btn-tema" id="btn-tema-movil" aria-label="Cambiar tema">
-                <span class="btn-tema__icono">☀️</span>
-            </button>
             <div id="acciones-sesion-movil">
                 <a href="login.html" class="header__login">Iniciar sesión</a>
             </div>
         </div>
 
         <search class="right">
-            <input class="inicio__busqueda" size="40" type="text" id="busqueda-clips" placeholder="🔍 Buscar clips por título, juego o autor..." />
-            <button class="btn-tema inicio__btn-tema" id="btn-tema" aria-label="Cambiar tema">
-                <span class="btn-tema__icono">☀️</span>
-                <span class="btn-tema__texto">Modo Claro</span>
-            </button>
+            <input class="inicio__busqueda" size="40" type="text" id="busqueda-clips" placeholder="🔍 Buscar clips, posts, juego o autor..." />
             <div class="acciones-sesion" id="acciones-sesion">
                 <a href="login.html" class="inicio__btn">Iniciar sesión</a>
                 <a href="registro.html" class="inicio__btn">Registrarse</a>
@@ -85,64 +78,43 @@
     </nav>
 
     <main>
-        <!-- Formulario para subir un video directamente al servidor -->
-        <section class="torneos-form-card">
-            <h2 class="torneos-form-card__titulo">Subir nuevo clip de video</h2>
-            <p class="torneos-form-card__subtitulo">Selecciona un archivo de video (.mp4 o .webm, máximo 15 MB) para publicarlo en UltiHub.</p>
-
-            <form class="torneos-form" id="form-clip" enctype="multipart/form-data" novalidate>
-                <div class="torneos-form__grid">
-                    <div class="torneos-form__campo">
-                        <label for="clip-titulo">Título del clip</label>
-                        <input type="text" id="clip-titulo" name="titulo" placeholder="Ej. Clutch 1v4 en Valorant" required>
-                    </div>
-
-                    <div class="torneos-form__campo">
-                        <label for="clip-juego">Juego</label>
-                        <input type="text" id="clip-juego" name="juego" placeholder="Ej. Valorant" required>
-                    </div>
-
-                    <div class="torneos-form__campo">
-                        <label for="clip-categoria">Categoría</label>
-                        <select id="clip-categoria" name="categoria">
-                            <option value="Clips">Clips</option>
-                            <option value="Esports">Esports</option>
-                            <option value="Destacados">Destacados</option>
-                        </select>
-                    </div>
-
-                    <div class="torneos-form__campo">
-                        <label for="clip-video">Archivo de video (.mp4 o .webm)</label>
-                        <input type="file" id="clip-video" name="video" accept="video/mp4,video/webm" required>
-                    </div>
+        <!-- Feed estilo red social (2 columnas en PC) -->
+        <section class="feed-social-wrap">
+            <div class="feed-social__cabecera">
+                <div>
+                    <h2 class="comunidad__titulo">Para ti</h2>
+                    <p class="feed-social__subtitulo">Clips en video y publicaciones de la comunidad gamer</p>
                 </div>
 
-                <div class="torneos-form__campo">
-                    <label for="clip-descripcion">Descripción</label>
-                    <textarea id="clip-descripcion" name="descripcion" placeholder="Cuéntanos qué pasó en esta jugada..." required></textarea>
+                <div class="feed-social__controles">
+                    <!-- Botón desplegable para filtrar publicaciones -->
+                    <div class="filtro-dropdown" id="filtro-dropdown">
+                        <button type="button" class="torneos-api__btn-recargar filtro-dropdown__btn" id="btn-abrir-filtro" aria-expanded="false" aria-haspopup="true">
+                            ☰ Filtrar
+                        </button>
+                        <div class="filtro-dropdown__menu" id="menu-filtro" hidden>
+                            <button type="button" class="filtro-dropdown__opcion activo" data-filtro="todos" data-etiqueta="Filtrar">Todos</button>
+                            <button type="button" class="filtro-dropdown__opcion" data-filtro="clip" data-etiqueta="Filtrar: Clips">🎬 Clips (Videos)</button>
+                            <button type="button" class="filtro-dropdown__opcion" data-filtro="post-imagen" data-etiqueta="Filtrar: Con imagen">🖼️ Posts con imagen</button>
+                            <button type="button" class="filtro-dropdown__opcion" data-filtro="post-texto" data-etiqueta="Filtrar: Solo texto">📝 Posts solo texto</button>
+                        </div>
+                    </div>
+
+                    <!-- Botón cuadrado con signo '+' arriba a la derecha para crear publicación/clip -->
+                    <button type="button" class="btn-crear-cuadro" id="btn-ir-crear" title="Crear publicación o clip" aria-label="Crear publicación o clip">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <line x1="12" y1="5" x2="12" y2="19"></line>
+                            <line x1="5" y1="12" x2="19" y2="12"></line>
+                        </svg>
+                    </button>
                 </div>
-
-                <div class="torneos-form__mensaje" id="mensaje-form-clip" aria-live="polite"></div>
-
-                <div class="torneos-form__acciones">
-                    <button type="submit" class="torneos-form__btn" id="btn-subir-clip">Publicar clip</button>
-                </div>
-            </form>
-        </section>
-
-        <!-- Galería de clips -->
-        <section class="comunidad">
-            <h2 class="comunidad__titulo">Galería de Clips</h2>
-            <nav class="comunidad__navegacion" id="filtros-clips">
-                <button type="button" class="comunidad__btn comunidad__btn--activo" data-categoria="Todos">Todos</button>
-                <button type="button" class="comunidad__btn" data-categoria="Clips">Clips</button>
-                <button type="button" class="comunidad__btn" data-categoria="Esports">Esports</button>
-                <button type="button" class="comunidad__btn" data-categoria="Destacados">Destacados</button>
-            </nav>
+            </div>
 
             <div class="torneos-api__estado" id="estado-clips" aria-live="polite"></div>
-            <div class="comunidad__tarjetas" id="contenedor-clips"></div>
+            <div class="feed-social" id="contenedor-clips"></div>
         </section>
+
+        <a href="#inicio" class="back-to-top">Regresar arriba</a>
     </main>
 
     <footer>

@@ -32,9 +32,6 @@
         </div>
 
         <div class="header__movil">
-            <button class="btn-tema header__btn-tema" id="btn-tema-movil" aria-label="Cambiar a modo claro" title="Cambiar a modo claro">
-                <span class="btn-tema__icono">☀️</span>
-            </button>
             <div id="acciones-sesion-movil">
                 <a href="pages/login.html" class="header__login">Iniciar sesión</a>
             </div>
@@ -42,11 +39,6 @@
 
         <search class="right">
             <input class="inicio__busqueda" size="40" type="text" id="busqueda" placeholder="🔍 Buscar torneos o clips..." />
-
-            <button class="btn-tema inicio__btn-tema" id="btn-tema" aria-label="Cambiar a modo claro" title="Cambiar a modo claro">
-                <span class="btn-tema__icono">☀️</span>
-                <span class="btn-tema__texto">Modo Claro</span>
-            </button>
 
             <div class="acciones-sesion" id="acciones-sesion">
                 <a href="pages/login.html" class="inicio__btn">Iniciar sesión</a>
@@ -154,19 +146,25 @@
             <div class="torneos-api__grid" id="contenedor-torneos"></div>
         </section>
 
-        <!-- Módulo 2 dinámico: Clips subidos a la plataforma desde api/clips.php -->
+        <!-- Módulo 2 dinámico: Clips y Posts desde api/clips.php -->
         <section class="comunidad" id="clips-recientes">
             <div class="torneos-api__cabecera">
-                <h2 class="comunidad__titulo">Clips Recientes</h2>
-                <a href="pages/clips.html" class="torneos-api__btn-recargar">Subir o ver todos los clips →</a>
+                <h2 class="comunidad__titulo">Clips y Publicaciones Recientes</h2>
+                <div class="torneos-api__controles">
+                    <div class="filtro-dropdown" id="filtro-dropdown">
+                        <button type="button" class="torneos-api__btn-recargar filtro-dropdown__btn" id="btn-abrir-filtro" aria-expanded="false" aria-haspopup="true">
+                            ☰ Filtrar
+                        </button>
+                        <div class="filtro-dropdown__menu" id="menu-filtro" hidden>
+                            <button type="button" class="filtro-dropdown__opcion activo" data-filtro="todos" data-etiqueta="Filtrar">Todos</button>
+                            <button type="button" class="filtro-dropdown__opcion" data-filtro="clip" data-etiqueta="Filtrar: Clips">🎬 Clips (Videos)</button>
+                            <button type="button" class="filtro-dropdown__opcion" data-filtro="post-imagen" data-etiqueta="Filtrar: Con imagen">🖼️ Posts con imagen</button>
+                            <button type="button" class="filtro-dropdown__opcion" data-filtro="post-texto" data-etiqueta="Filtrar: Solo texto">📝 Posts solo texto</button>
+                        </div>
+                    </div>
+                    <a href="pages/clips.html" class="torneos-api__btn-recargar">Ir al feed completo →</a>
+                </div>
             </div>
-
-            <nav class="comunidad__navegacion" id="filtros-clips" aria-label="Filtrar clips por categoría">
-                <button type="button" class="comunidad__btn comunidad__btn--activo" data-categoria="Todos">Todos</button>
-                <button type="button" class="comunidad__btn" data-categoria="Clips">Clips</button>
-                <button type="button" class="comunidad__btn" data-categoria="Esports">Esports</button>
-                <button type="button" class="comunidad__btn" data-categoria="Destacados">Destacados</button>
-            </nav>
 
             <div class="torneos-api__estado" id="estado-clips" aria-live="polite"></div>
             <div class="comunidad__tarjetas" id="contenedor-clips"></div>

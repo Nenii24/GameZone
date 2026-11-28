@@ -35,12 +35,18 @@ function obtenerUsuarioSesion() {
     return $_SESSION['usuario'] ?? null;
 }
 
-// Protegemos acciones que solo puede realizar un administrador
-function requerirAdmin() {
+// Protegemos acciones que requieren cualquier usuario con sesión iniciada
+function requerirSesion() {
     $usuario = obtenerUsuarioSesion();
     if (!$usuario) {
         responder(['error' => 'Debes iniciar sesión para realizar esta acción.'], 401);
     }
+    return $usuario;
+}
+
+// Protegemos acciones que solo puede realizar un administrador
+function requerirAdmin() {
+    $usuario = requerirSesion();
     if (($usuario['rol'] ?? '') !== 'admin') {
         responder(['error' => 'Acceso denegado. Se requieren permisos de administrador.'], 403);
     }

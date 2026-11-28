@@ -118,6 +118,48 @@ class UsuarioModel {
         return null;
     }
 
+    public function obtenerPorId($id) {
+        foreach ($this->obtenerTodos() as $usuario) {
+            if ((int)$usuario['id'] === (int)$id) {
+                return $usuario;
+            }
+        }
+        return null;
+    }
+
+    public function actualizarPerfil($id, $datos) {
+        $usuarios = $this->obtenerTodos();
+        $actualizado = null;
+
+        foreach ($usuarios as &$usuario) {
+            if ((int)$usuario['id'] === (int)$id) {
+                if (isset($datos['gamertag'])) {
+                    $usuario['gamertag'] = $datos['gamertag'];
+                }
+                if (isset($datos['plataforma'])) {
+                    $usuario['plataforma'] = $datos['plataforma'];
+                }
+                if (isset($datos['juego_actual'])) {
+                    $usuario['juego_actual'] = $datos['juego_actual'];
+                }
+                if (!empty($datos['avatar_url'])) {
+                    $usuario['avatar_url'] = $datos['avatar_url'];
+                }
+                if (!empty($datos['password_hash'])) {
+                    $usuario['password_hash'] = $datos['password_hash'];
+                }
+                $actualizado = $this->limpiarCamposSensibles($usuario);
+                break;
+            }
+        }
+
+        if ($actualizado === null) {
+            return null;
+        }
+
+        return $this->guardarTodos($usuarios) ? $actualizado : false;
+    }
+
     public function crear($datos) {
         $usuarios = $this->obtenerTodos();
         $ultimoId = 0;

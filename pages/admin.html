@@ -23,17 +23,10 @@
         </div>
 
         <div class="header__movil">
-            <button class="btn-tema header__btn-tema" id="btn-tema-movil" aria-label="Cambiar tema">
-                <span class="btn-tema__icono">☀️</span>
-            </button>
             <div id="acciones-sesion-movil"></div>
         </div>
 
         <div class="right registro-header__acciones">
-            <button class="btn-tema inicio__btn-tema" id="btn-tema" aria-label="Cambiar tema">
-                <span class="btn-tema__icono">☀️</span>
-                <span class="btn-tema__texto">Modo Claro</span>
-            </button>
             <a href="../index.html" class="inicio__btn registro-btn-volver">Ver sitio público</a>
             <div class="acciones-sesion" id="acciones-sesion"></div>
         </div>
@@ -52,7 +45,7 @@
             <section class="admin-seccion admin-seccion--activa" id="tab-torneos">
                 <div class="torneos-form-card" style="margin-top:0;">
                     <h2 class="torneos-form-card__titulo" id="titulo-form-torneo">Agregar nuevo torneo</h2>
-                    <form class="torneos-form" id="form-admin-torneo" novalidate>
+                    <form class="torneos-form" id="form-admin-torneo" enctype="multipart/form-data" novalidate>
                         <input type="hidden" id="admin-torneo-id">
                         <div class="torneos-form__grid">
                             <div class="torneos-form__campo">
@@ -84,6 +77,10 @@
                             <div class="torneos-form__campo">
                                 <label for="admin-torneo-premio">Premio</label>
                                 <input type="text" id="admin-torneo-premio" placeholder="Ej. 2,000 monedas">
+                            </div>
+                            <div class="torneos-form__campo">
+                                <label for="admin-torneo-imagen">Banner del torneo (.jpg, .png, .webp)</label>
+                                <input type="file" id="admin-torneo-imagen" accept="image/jpeg,image/png,image/webp">
                             </div>
                         </div>
 

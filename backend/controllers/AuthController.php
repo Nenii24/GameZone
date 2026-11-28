@@ -9,9 +9,12 @@ require_once __DIR__ . '/../models/UsuarioModel.php';
  */
 class AuthController {
     private $modelo;
+    private $carpetaAvatares;
+    private $tamanoMaxAvatar = 3145728; // 3 MB máximo
 
     public function __construct() {
         $this->modelo = new UsuarioModel();
+        $this->carpetaAvatares = __DIR__ . '/../../uploads/avatares';
     }
 
     public function manejarPeticion() {
@@ -27,9 +30,12 @@ class AuthController {
         }
 
         if ($metodo === 'POST') {
-            $entrada = leerJsonEntrada();
-            if (!$entrada || empty($entrada['accion'])) {
-                responder(['error' => 'Debes indicar una acción válida (login, registro o logout).'], 400);
+            // Soportamos tanto JSON (login, registro, logout) como multipart/form-data (editar perfil con foto)
+            $esMultipart = !empty($_POST) || !empty($_FILES);
+            $entrada = $esMultipart ? $_POST : leerJsonEntrada();
+
+            if (!is_array($entrada) || empty($entrada['accion'])) {
+                responder(['error' => 'Debes indicar una acción válida (login, registro, logout o actualizar_perfil).'], 400);
             }
 
             switch ($entrada['accion']) {
@@ -41,6 +47,9 @@ class AuthController {
                     break;
                 case 'logout':
                     $this->logout();
+                    break;
+                case 'actualizar_perfil':
+                    $this->actualizarPerfil($entrada);
                     break;
                 default:
                     responder(['error' => 'Acción no reconocida.'], 400);
@@ -127,6 +136,115 @@ class AuthController {
             'mensaje' => 'Cuenta registrada correctamente.',
             'usuario' => $nuevo
         ], 201);
+    }
+
+    private function guardarAvatarSubido($idUsuario, $avatarAnterior = '') {
+        if (!isset($_FILES['avatar']) || $_FILES['avatar']['error'] === UPLOAD_ERR_NO_FILE) {
+            return '';
+        }
+
+        $archivo = $_FILES['avatar'];
+        if ($archivo['error'] !== UPLOAD_ERR_OK) {
+            responder(['error' => 'Error al subir la foto de perfil (máximo 3 MB).'], 422);
+        }
+        if ($archivo['size'] > $this->tamanoMaxAvatar) {
+            responder(['error' => 'La foto de perfil no puede pesar más de 3 MB.'], 422);
+        }
+
+        $extension = strtolower(pathinfo($archivo['name'], PATHINFO_EXTENSION));
+        $permitidas = ['jpg', 'jpeg', 'png', 'webp'];
+        if (!in_array($extension, $permitidas, true)) {
+            responder(['error' => 'Formato de avatar no permitido. Usa JPG, PNG o WebP.'], 422);
+        }
+
+        if (function_exists('finfo_open')) {
+            $finfo = finfo_open(FILEINFO_MIME_TYPE);
+            $mime = finfo_file($finfo, $archivo['tmp_name']);
+            finfo_close($finfo);
+            if (!in_array($mime, ['image/jpeg', 'image/png', 'image/webp'], true)) {
+                responder(['error' => 'El archivo seleccionado no es una imagen válida.'], 422);
+            }
+        }
+
+        if (!is_dir($this->carpetaAvatares)) {
+            mkdir($this->carpetaAvatares, 0775, true);
+        }
+
+        $nombreArchivo = 'avatar_u' . (int)$idUsuario . '_' . time() . '.' . $extension;
+        if (!move_uploaded_file($archivo['tmp_name'], $this->carpetaAvatares . '/' . $nombreArchivo)) {
+            responder(['error' => 'No se pudo guardar la foto de perfil en el servidor.'], 500);
+        }
+
+        // Borramos el avatar anterior del usuario para no acumular imágenes en disco
+        if ($avatarAnterior !== '' && strpos($avatarAnterior, 'uploads/avatares/') === 0) {
+            $rutaVieja = __DIR__ . '/../../' . $avatarAnterior;
+            if (file_exists($rutaVieja)) {
+                @unlink($rutaVieja);
+            }
+        }
+
+        return 'uploads/avatares/' . $nombreArchivo;
+    }
+
+    private function actualizarPerfil($entrada) {
+        $sesion = requerirSesion();
+        $usuarioCompleto = $this->modelo->obtenerPorId($sesion['id']);
+        if (!$usuarioCompleto) {
+            responder(['error' => 'No se encontró tu cuenta de usuario.'], 404);
+        }
+
+        $gamertag = trim($entrada['gamertag'] ?? '');
+        $plataforma = trim($entrada['plataforma'] ?? '');
+        $juegoActual = trim($entrada['juego_actual'] ?? '');
+        $passwordActual = $entrada['password_actual'] ?? '';
+        $passwordNueva = $entrada['password_nueva'] ?? '';
+
+        $errores = [];
+        if (longitudTexto($gamertag) < 3) {
+            $errores[] = 'El Gamertag debe tener al menos 3 caracteres.';
+        }
+        if ($plataforma === '') {
+            $errores[] = 'Selecciona tu plataforma principal.';
+        }
+
+        $datosActualizar = [
+            'gamertag' => $gamertag,
+            'plataforma' => $plataforma,
+            'juego_actual' => $juegoActual !== '' ? $juegoActual : 'Explorando UltiHub'
+        ];
+
+        // Solo cambiamos contraseña si el usuario escribió una nueva
+        if ($passwordNueva !== '') {
+            if ($passwordActual === '' || !password_verify($passwordActual, $usuarioCompleto['password_hash'])) {
+                $errores[] = 'La contraseña actual es incorrecta.';
+            } elseif (!preg_match('/^(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}$/', $passwordNueva)) {
+                $errores[] = 'La nueva contraseña debe tener mínimo 8 caracteres, 1 número y 1 carácter especial.';
+            } else {
+                $datosActualizar['password_hash'] = password_hash($passwordNueva, PASSWORD_DEFAULT);
+            }
+        }
+
+        if (!empty($errores)) {
+            responder(['error' => implode(' ', $errores), 'errores' => $errores], 422);
+        }
+
+        $rutaAvatar = $this->guardarAvatarSubido($sesion['id'], $usuarioCompleto['avatar_url'] ?? '');
+        if ($rutaAvatar !== '') {
+            $datosActualizar['avatar_url'] = $rutaAvatar;
+        }
+
+        $actualizado = $this->modelo->actualizarPerfil($sesion['id'], $datosActualizar);
+        if (!$actualizado) {
+            responder(['error' => 'No se pudieron guardar los cambios del perfil.'], 500);
+        }
+
+        // Actualizamos la sesión activa inmediatamente para reflejar el nuevo gamertag y avatar
+        $_SESSION['usuario'] = $actualizado;
+
+        responder([
+            'mensaje' => 'Perfil actualizado correctamente.',
+            'usuario' => $actualizado
+        ], 200);
     }
 
     private function logout() {
