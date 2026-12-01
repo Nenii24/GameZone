@@ -1,5 +1,21 @@
 [
     {
+        "id": 7,
+        "titulo": "Jeje",
+        "descripcion": "Miku bonita",
+        "juego": "Overwatch",
+        "categoria": "Clips",
+        "tipo": "post",
+        "tiene_imagen": true,
+        "autor": "Acira",
+        "video_url": "",
+        "imagen_url": "uploads\/imagenes\/post_1796080951_dc97a335.jpeg",
+        "vistas": 1,
+        "likes": 0,
+        "fecha_creacion": "2026-12-01",
+        "likes_usuarios": []
+    },
+    {
         "id": 6,
         "titulo": "Busco tim",
         "descripcion": "Ola busco equipo de diamentes",
@@ -11,7 +27,7 @@
         "video_url": "",
         "imagen_url": "",
         "vistas": 1,
-        "likes": 6,
+        "likes": 17,
         "fecha_creacion": "2026-11-28"
     },
     {
@@ -42,7 +58,8 @@
         "imagen_url": "",
         "vistas": 142,
         "likes": 28,
-        "fecha_creacion": "2026-10-21"
+        "fecha_creacion": "2026-10-21",
+        "likes_usuarios": []
     },
     {
         "id": 3,
@@ -56,8 +73,11 @@
         "video_url": "uploads\/videos\/fortnite-birdbrain-teto.mp4",
         "imagen_url": "",
         "vistas": 950,
-        "likes": 216,
-        "fecha_creacion": "2026-10-20"
+        "likes": 217,
+        "fecha_creacion": "2026-10-20",
+        "likes_usuarios": [
+            2
+        ]
     },
     {
         "id": 2,
@@ -87,6 +107,7 @@
         "imagen_url": "",
         "vistas": 1520,
         "likes": 340,
-        "fecha_creacion": "2026-10-18"
+        "fecha_creacion": "2026-10-18",
+        "likes_usuarios": []
     }
 ]

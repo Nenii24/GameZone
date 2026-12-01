@@ -74,14 +74,27 @@ class TorneoModel {
         ) !== false;
     }
 
-    public function obtenerTodos() {
-        $contenido = file_get_contents($this->archivoJson);
-        $datos = json_decode($contenido, true);
-        return is_array($datos) ? $datos : [];
+    private function formatearTorneo($torneo, $idUsuarioActual = null) {
+        $inscritos = array_values(array_map('intval', $torneo['inscritos'] ?? []));
+        $torneo['inscritos'] = $inscritos;
+        $torneo['inscritos_count'] = count($inscritos);
+        $torneo['usuario_inscrito'] = $idUsuarioActual !== null && in_array((int)$idUsuarioActual, $inscritos, true);
+        return $torneo;
     }
 
-    public function obtenerPorId($id) {
-        foreach ($this->obtenerTodos() as $torneo) {
+    public function obtenerTodos($idUsuarioActual = null) {
+        $contenido = file_get_contents($this->archivoJson);
+        $datos = json_decode($contenido, true);
+        if (!is_array($datos)) {
+            return [];
+        }
+        return array_map(function ($torneo) use ($idUsuarioActual) {
+            return $this->formatearTorneo($torneo, $idUsuarioActual);
+        }, $datos);
+    }
+
+    public function obtenerPorId($id, $idUsuarioActual = null) {
+        foreach ($this->obtenerTodos($idUsuarioActual) as $torneo) {
             if ((int)$torneo['id'] === (int)$id) {
                 return $torneo;
             }
@@ -90,7 +103,12 @@ class TorneoModel {
     }
 
     public function crear($datos) {
-        $torneos = $this->obtenerTodos();
+        $contenido = file_get_contents($this->archivoJson);
+        $torneos = json_decode($contenido, true);
+        if (!is_array($torneos)) {
+            $torneos = [];
+        }
+
         $ultimoId = 0;
         foreach ($torneos as $torneo) {
             if ((int)$torneo['id'] > $ultimoId) {
@@ -107,15 +125,20 @@ class TorneoModel {
             'cupos' => (int)$datos['cupos'],
             'plataforma' => $datos['plataforma'],
             'premio' => $datos['premio'] ?? 'Por definir',
-            'imagen' => $datos['imagen'] ?? 'assets/img/over.jpg'
+            'imagen' => $datos['imagen'] ?? 'assets/img/over.jpg',
+            'inscritos' => []
         ];
 
         $torneos[] = $nuevo;
-        return $this->guardarTodos($torneos) ? $nuevo : null;
+        return $this->guardarTodos($torneos) ? $this->formatearTorneo($nuevo) : null;
     }
 
     public function actualizar($id, $datos) {
-        $torneos = $this->obtenerTodos();
+        $contenido = file_get_contents($this->archivoJson);
+        $torneos = json_decode($contenido, true);
+        if (!is_array($torneos)) {
+            return null;
+        }
         $actualizado = null;
 
         foreach ($torneos as &$torneo) {
@@ -127,10 +150,11 @@ class TorneoModel {
                 $torneo['cupos'] = (int)$datos['cupos'];
                 $torneo['plataforma'] = $datos['plataforma'];
                 $torneo['premio'] = $datos['premio'] ?? $torneo['premio'];
+                $torneo['inscritos'] = array_values(array_map('intval', $torneo['inscritos'] ?? []));
                 if (!empty($datos['imagen'])) {
                     $torneo['imagen'] = $datos['imagen'];
                 }
-                $actualizado = $torneo;
+                $actualizado = $this->formatearTorneo($torneo);
                 break;
             }
         }
@@ -140,6 +164,49 @@ class TorneoModel {
         }
 
         return $this->guardarTodos($torneos) ? $actualizado : false;
+    }
+
+    public function alternarInscripcion($idTorneo, $idUsuario) {
+        $contenido = file_get_contents($this->archivoJson);
+        $torneos = json_decode($contenido, true);
+        if (!is_array($torneos)) {
+            return null;
+        }
+
+        $idUsuario = (int)$idUsuario;
+        $resultado = null;
+
+        foreach ($torneos as &$torneo) {
+            if ((int)$torneo['id'] === (int)$idTorneo) {
+                $inscritos = array_values(array_map('intval', $torneo['inscritos'] ?? []));
+
+                if (in_array($idUsuario, $inscritos, true)) {
+                    $torneo['inscritos'] = array_values(array_filter($inscritos, function ($uid) use ($idUsuario) {
+                        return $uid !== $idUsuario;
+                    }));
+                    $accion = 'cancelado';
+                } else {
+                    if (count($inscritos) >= (int)$torneo['cupos']) {
+                        return 'lleno';
+                    }
+                    $inscritos[] = $idUsuario;
+                    $torneo['inscritos'] = $inscritos;
+                    $accion = 'inscrito';
+                }
+
+                $resultado = [
+                    'accion' => $accion,
+                    'torneo' => $this->formatearTorneo($torneo, $idUsuario)
+                ];
+                break;
+            }
+        }
+
+        if ($resultado === null) {
+            return null;
+        }
+
+        return $this->guardarTodos($torneos) ? $resultado : false;
     }
 
     public function eliminar($id) {

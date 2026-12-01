@@ -96,10 +96,11 @@ class ClipModel {
         }
     }
 
-    // Normaliza registros antiguos que no tenían tipo/tiene_imagen/imagen_url
-    private function normalizar($item) {
+    // Normaliza registros antiguos que no tenían tipo/tiene_imagen/imagen_url/likes_usuarios
+    private function normalizar($item, $idUsuarioActual = null) {
         $videoUrl = $item['video_url'] ?? '';
         $imagenUrl = $item['imagen_url'] ?? '';
+        $likesUsuarios = array_values(array_map('intval', $item['likes_usuarios'] ?? []));
 
         if (!isset($item['tipo'])) {
             $item['tipo'] = $videoUrl !== '' ? 'clip' : 'post';
@@ -113,6 +114,8 @@ class ClipModel {
         if (!isset($item['video_url'])) {
             $item['video_url'] = $videoUrl;
         }
+        $item['likes_usuarios'] = $likesUsuarios;
+        $item['usuario_dio_like'] = $idUsuarioActual !== null && in_array((int)$idUsuarioActual, $likesUsuarios, true);
         return $item;
     }
 
@@ -124,10 +127,14 @@ class ClipModel {
         ) !== false;
     }
 
-    public function obtenerTodos($categoria = '', $tipo = '', $conImagen = '') {
+    public function obtenerTodos($categoria = '', $tipo = '', $conImagen = '', $idUsuarioActual = null) {
         $contenido = file_get_contents($this->archivoJson);
         $datos = json_decode($contenido, true);
-        $clips = is_array($datos) ? array_map([$this, 'normalizar'], $datos) : [];
+        $clips = is_array($datos)
+            ? array_map(function ($item) use ($idUsuarioActual) {
+                return $this->normalizar($item, $idUsuarioActual);
+            }, $datos)
+            : [];
 
         if ($categoria !== '' && strtolower($categoria) !== 'todos') {
             $clips = array_values(array_filter($clips, function ($clip) use ($categoria) {
@@ -159,8 +166,8 @@ class ClipModel {
         return $clips;
     }
 
-    public function obtenerPorId($id) {
-        foreach ($this->obtenerTodos() as $clip) {
+    public function obtenerPorId($id, $idUsuarioActual = null) {
+        foreach ($this->obtenerTodos('', '', '', $idUsuarioActual) as $clip) {
             if ((int)$clip['id'] === (int)$id) {
                 return $clip;
             }
@@ -191,10 +198,12 @@ class ClipModel {
             'tipo' => $tipo,
             'tiene_imagen' => $tieneImagen,
             'autor' => $datos['autor'] ?? 'Gamer',
+            'autor_id' => isset($datos['autor_id']) ? (int)$datos['autor_id'] : null,
             'video_url' => $videoUrl,
             'imagen_url' => $imagenUrl,
             'vistas' => 1,
             'likes' => 0,
+            'likes_usuarios' => [],
             'fecha_creacion' => date('Y-m-d')
         ];
 
@@ -233,14 +242,33 @@ class ClipModel {
         return $this->guardarTodos($clips) ? $actualizado : false;
     }
 
-    public function darLike($id) {
-        $clips = $this->obtenerTodos();
+    // Alterna 1 like por usuario: si ya dio like lo quita (-1), si no lo agrega (+1)
+    public function darLike($id, $idUsuario) {
+        $contenido = file_get_contents($this->archivoJson);
+        $clips = json_decode($contenido, true);
+        if (!is_array($clips)) {
+            return null;
+        }
+
+        $idUsuario = (int)$idUsuario;
         $actualizado = null;
 
         foreach ($clips as &$clip) {
             if ((int)$clip['id'] === (int)$id) {
-                $clip['likes'] = (int)($clip['likes'] ?? 0) + 1;
-                $actualizado = $clip;
+                $likesUsuarios = array_values(array_map('intval', $clip['likes_usuarios'] ?? []));
+
+                if (in_array($idUsuario, $likesUsuarios, true)) {
+                    $clip['likes_usuarios'] = array_values(array_filter($likesUsuarios, function ($uid) use ($idUsuario) {
+                        return $uid !== $idUsuario;
+                    }));
+                    $clip['likes'] = max(0, (int)($clip['likes'] ?? 0) - 1);
+                } else {
+                    $likesUsuarios[] = $idUsuario;
+                    $clip['likes_usuarios'] = $likesUsuarios;
+                    $clip['likes'] = (int)($clip['likes'] ?? 0) + 1;
+                }
+
+                $actualizado = $this->normalizar($clip, $idUsuario);
                 break;
             }
         }

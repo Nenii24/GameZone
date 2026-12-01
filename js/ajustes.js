@@ -23,10 +23,10 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (u) {
             infoCuenta.innerHTML = `
                 <ul class="tarjeta-torneo__detalles">
-                    <li>🎮 Gamertag: <strong>${escaparHtml(u.gamertag)}</strong></li>
-                    <li>📧 Correo: <strong>${escaparHtml(u.correo)}</strong></li>
-                    <li>🛡️ Rol: <strong>${escaparHtml(u.rol)}</strong></li>
-                    <li>🕹️ Plataforma: <strong>${escaparHtml((u.plataforma || 'PC').toUpperCase())}</strong></li>
+                    <li>Gamertag: <strong>${escaparHtml(u.gamertag)}</strong></li>
+                    <li>Correo: <strong>${escaparHtml(u.correo)}</strong></li>
+                    <li>Rol: <strong>${escaparHtml(u.rol)}</strong></li>
+                    <li>Plataforma: <strong>${escaparHtml((u.plataforma || 'PC').toUpperCase())}</strong></li>
                 </ul>
                 ${u.rol === 'admin' ? '<a href="admin.html" class="torneos-form__btn" style="text-align:center;margin-top:8px;">Ir al Panel de Administrador</a>' : ''}
             `;

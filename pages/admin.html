@@ -17,7 +17,7 @@
                 <img class="header__logo" src="../assets/img/logotipo-ultihub-sin-fondo.svg" alt="Logo UltiHub" width="120" loading="lazy">
             </a>
             <div>
-                <h1>Panel de Administrador 🛡️</h1>
+                <h1>Panel de Administrador</h1>
                 <h2>Gestiona torneos, clips y usuarios de UltiHub</h2>
             </div>
         </div>
@@ -36,9 +36,9 @@
         <div class="admin-panel" id="admin-contenido" style="display:none;">
             <!-- Pestañas de módulos -->
             <div class="admin-tabs" role="tablist">
-                <button type="button" class="admin-tab admin-tab--activa" data-tab="torneos">🏆 Torneos</button>
-                <button type="button" class="admin-tab" data-tab="clips">🎬 Clips</button>
-                <button type="button" class="admin-tab" data-tab="usuarios">👥 Usuarios</button>
+                <button type="button" class="admin-tab admin-tab--activa" data-tab="torneos">Torneos</button>
+                <button type="button" class="admin-tab" data-tab="clips">Clips</button>
+                <button type="button" class="admin-tab" data-tab="usuarios">Usuarios</button>
             </div>
 
             <!-- ==================== MÓDULO 1: TORNEOS ==================== -->
@@ -54,7 +54,13 @@
                             </div>
                             <div class="torneos-form__campo">
                                 <label for="admin-torneo-juego">Juego</label>
-                                <input type="text" id="admin-torneo-juego" placeholder="Ej. Apex Legends" required>
+                                <select id="admin-torneo-juego" required>
+                                    <option value="">Selecciona un juego</option>
+                                    <option value="Fortnite">Fortnite</option>
+                                    <option value="Valorant">Valorant</option>
+                                    <option value="Rocket League">Rocket League</option>
+                                    <option value="Overwatch">Overwatch</option>
+                                </select>
                             </div>
                             <div class="torneos-form__campo">
                                 <label for="admin-torneo-fecha">Fecha</label>
@@ -69,8 +75,10 @@
                                 <select id="admin-torneo-plataforma" required>
                                     <option value="">Selecciona</option>
                                     <option value="PC">PC</option>
+                                    <option value="Xbox">Xbox</option>
+                                    <option value="PlayStation">PlayStation</option>
+                                    <option value="Nintendo Switch">Nintendo Switch</option>
                                     <option value="Consolas">Consolas</option>
-                                    <option value="PC / Consolas">PC / Consolas</option>
                                     <option value="Crossplay">Crossplay</option>
                                 </select>
                             </div>
@@ -129,7 +137,13 @@
                             </div>
                             <div class="torneos-form__campo">
                                 <label for="admin-clip-juego">Juego</label>
-                                <input type="text" id="admin-clip-juego" placeholder="Ej. Valorant" required>
+                                <select id="admin-clip-juego" required>
+                                    <option value="">Selecciona un juego</option>
+                                    <option value="Fortnite">Fortnite</option>
+                                    <option value="Valorant">Valorant</option>
+                                    <option value="Rocket League">Rocket League</option>
+                                    <option value="Overwatch">Overwatch</option>
+                                </select>
                             </div>
                             <div class="torneos-form__campo">
                                 <label for="admin-clip-categoria">Categoría</label>

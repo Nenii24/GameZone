@@ -2,6 +2,7 @@
 
 require_once __DIR__ . '/../helpers.php';
 require_once __DIR__ . '/../models/ClipModel.php';
+require_once __DIR__ . '/../models/UsuarioModel.php';
 
 /*
  * Controlador de Clips y Publicaciones (MVC - Lógica, Validaciones y Clasificación Automática)
@@ -35,8 +36,8 @@ class ClipController {
             requerirAdmin();
             $this->actualizar();
         } elseif ($metodo === 'PATCH') {
-            requerirSesion();
-            $this->darLike();
+            $usuario = requerirSesion();
+            $this->darLike($usuario);
         } elseif ($metodo === 'DELETE') {
             requerirAdmin();
             $this->eliminar();
@@ -46,24 +47,63 @@ class ClipController {
         }
     }
 
+    private function adjuntarAvatarAutor($clip, $mapaPorId, $mapaPorGamertag) {
+        $avatar = '';
+        if (!empty($clip['autor_id']) && isset($mapaPorId[(int)$clip['autor_id']])) {
+            $avatar = $mapaPorId[(int)$clip['autor_id']];
+        } else {
+            $clave = strtolower(trim($clip['autor'] ?? ''));
+            if ($clave !== '' && isset($mapaPorGamertag[$clave])) {
+                $avatar = $mapaPorGamertag[$clave];
+            }
+        }
+        $clip['autor_avatar'] = $avatar;
+        return $clip;
+    }
+
+    private function construirMapasAvatares() {
+        $usuarioModel = new UsuarioModel();
+        $mapaPorId = [];
+        $mapaPorGamertag = [];
+        foreach ($usuarioModel->obtenerTodosPublicos() as $u) {
+            $avatar = $u['avatar_url'] ?? '';
+            if ($avatar !== '') {
+                $mapaPorId[(int)$u['id']] = $avatar;
+                $clave = strtolower(trim($u['gamertag'] ?? ''));
+                if ($clave !== '') {
+                    $mapaPorGamertag[$clave] = $avatar;
+                }
+            }
+        }
+        return [$mapaPorId, $mapaPorGamertag];
+    }
+
     private function listarODetalle() {
+        $sesion = obtenerUsuarioSesion();
+        $idUsuario = $sesion['id'] ?? null;
+        [$mapaPorId, $mapaPorGamertag] = $this->construirMapasAvatares();
+
         if (isset($_GET['id'])) {
             $id = filter_var($_GET['id'], FILTER_VALIDATE_INT);
             if ($id === false) {
                 responder(['error' => 'ID de publicación inválido.'], 400);
             }
-            $clip = $this->modelo->obtenerPorId($id);
+            $clip = $this->modelo->obtenerPorId($id, $idUsuario);
             if (!$clip) {
                 responder(['error' => 'Publicación no encontrada.'], 404);
             }
-            responder($clip, 200);
+            responder($this->adjuntarAvatarAutor($clip, $mapaPorId, $mapaPorGamertag), 200);
         }
 
         $categoria = isset($_GET['categoria']) ? trim($_GET['categoria']) : '';
         $tipo = isset($_GET['tipo']) ? trim($_GET['tipo']) : '';
         $conImagen = isset($_GET['con_imagen']) ? trim($_GET['con_imagen']) : '';
 
-        responder($this->modelo->obtenerTodos($categoria, $tipo, $conImagen), 200);
+        $lista = array_map(function ($clip) use ($mapaPorId, $mapaPorGamertag) {
+            return $this->adjuntarAvatarAutor($clip, $mapaPorId, $mapaPorGamertag);
+        }, $this->modelo->obtenerTodos($categoria, $tipo, $conImagen, $idUsuario));
+
+        responder($lista, 200);
     }
 
     // Procesa el archivo subido (en $_FILES['archivo'] o $_FILES['video']) y clasifica automáticamente
@@ -180,8 +220,9 @@ class ClipController {
         if ($descripcion === '' || longitudTexto($descripcion) < 5) {
             $errores[] = 'El contenido o descripción debe tener al menos 5 caracteres.';
         }
-        if ($juego === '' || longitudTexto($juego) < 2) {
-            $errores[] = 'Indica el nombre del juego (mínimo 2 caracteres).';
+        $juegoValido = validarJuegoPermitido($juego);
+        if ($juegoValido === null) {
+            $errores[] = 'Juego no permitido. Solo se aceptan: Fortnite, Valorant, Rocket League y Overwatch.';
         }
 
         if (!empty($errores)) {
@@ -195,11 +236,12 @@ class ClipController {
         $creado = $this->modelo->crear([
             'titulo' => $titulo,
             'descripcion' => $descripcion,
-            'juego' => $juego,
+            'juego' => $juegoValido,
             'categoria' => $categoriaFinal,
             'tipo' => $media['tipo'],
             'tiene_imagen' => $media['tiene_imagen'],
             'autor' => $autor,
+            'autor_id' => $usuarioSesion['id'] ?? null,
             'video_url' => $media['video_url'],
             'imagen_url' => $media['imagen_url']
         ]);
@@ -232,14 +274,15 @@ class ClipController {
         $juego = trim($entrada['juego'] ?? '');
         $categoria = trim($entrada['categoria'] ?? 'Clips');
 
-        if (longitudTexto($titulo) < 3 || longitudTexto($descripcion) < 5 || longitudTexto($juego) < 2) {
-            responder(['error' => 'Completa correctamente título (min 3), descripción (min 5) y juego (min 2).'], 422);
+        $juegoValido = validarJuegoPermitido($juego);
+        if (longitudTexto($titulo) < 3 || longitudTexto($descripcion) < 5 || $juegoValido === null) {
+            responder(['error' => 'Completa título (min 3), descripción (min 5) y elige un juego permitido (Fortnite, Valorant, Rocket League u Overwatch).'], 422);
         }
 
         $actualizado = $this->modelo->actualizar($id, [
             'titulo' => $titulo,
             'descripcion' => $descripcion,
-            'juego' => $juego,
+            'juego' => $juegoValido,
             'categoria' => $categoria
         ]);
 
@@ -250,13 +293,13 @@ class ClipController {
         responder($actualizado, 200);
     }
 
-    private function darLike() {
+    private function darLike($usuario) {
         $id = filter_var($_GET['id'] ?? null, FILTER_VALIDATE_INT);
         if ($id === false || $id === null) {
             responder(['error' => 'ID de publicación inválido.'], 400);
         }
 
-        $actualizado = $this->modelo->darLike($id);
+        $actualizado = $this->modelo->darLike($id, $usuario['id']);
         if (!$actualizado) {
             responder(['error' => 'Publicación no encontrada.'], 404);
         }

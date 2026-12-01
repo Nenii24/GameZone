@@ -41,6 +41,41 @@ export function escaparHtml(texto) {
     return div.innerHTML;
 }
 
+// Genera los iconos SVG reales de assets/icons/ según la plataforma (PC, Xbox, PlayStation, Nintendo, Consolas, Crossplay)
+export function renderizarIconosPlataforma(plataforma = '', mostrarTexto = true) {
+    const plat = String(plataforma || '').toLowerCase();
+    const iconos = [];
+
+    if (plat.includes('pc') || plat.includes('crossplay')) {
+        iconos.push(`<img src="${BASE_RUTA}assets/icons/pc.svg" alt="PC" title="PC" width="16" height="16">`);
+    }
+    if (plat.includes('xbox') || plat.includes('consola') || plat.includes('crossplay')) {
+        iconos.push(`<img src="${BASE_RUTA}assets/icons/xbox.svg" alt="Xbox" title="Xbox" width="16" height="16">`);
+    }
+    if (plat.includes('playstation') || plat.includes('consola') || plat.includes('crossplay')) {
+        iconos.push(`<img src="${BASE_RUTA}assets/icons/play.svg" alt="PlayStation" title="PlayStation" width="16" height="16">`);
+    }
+    if (plat.includes('nintendo') || plat.includes('switch') || plat.includes('consola') || plat.includes('crossplay')) {
+        iconos.push(`<img src="${BASE_RUTA}assets/icons/nintendo.svg" alt="Nintendo Switch" title="Nintendo Switch" width="16" height="16">`);
+    }
+
+    if (iconos.length === 0) {
+        iconos.push(`<img src="${BASE_RUTA}assets/icons/pc.svg" alt="PC" title="PC" width="16" height="16">`);
+    }
+
+    const textoHtml = mostrarTexto ? `<span>${escaparHtml(plataforma)}</span>` : '';
+    return `<span class="plataforma-con-iconos">${iconos.join('')}${textoHtml}</span>`;
+}
+
+// Renderiza el avatar circular del usuario o su inicial si no tiene foto de perfil
+export function renderizarAvatarUsuario(avatarUrl = '', nombre = 'U', clase = 'amigo-avatar') {
+    if (avatarUrl) {
+        return `<img class="${escaparHtml(clase)}" src="${escaparHtml(`${BASE_RUTA}${avatarUrl}`)}" alt="${escaparHtml(nombre)}" loading="lazy">`;
+    }
+    const inicial = String(nombre || 'U').trim().charAt(0).toUpperCase();
+    return `<span class="${escaparHtml(clase)} amigo-avatar--inicial">${escaparHtml(inicial)}</span>`;
+}
+
 // Convierte fechas YYYY-MM-DD a formato legible en español
 export function formatearFecha(fecha) {
     if (typeof fecha === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(fecha)) {
@@ -164,9 +199,10 @@ export async function actualizarBarraSesion() {
                 : '';
 
             if (contenedorEscritorio) {
+                const inicialUsuario = (usuario.gamertag || 'U').trim().charAt(0).toUpperCase();
                 const avatarHtml = usuario.avatar_url
                     ? `<img class="header-usuario__avatar" src="${escaparHtml(`${BASE_RUTA}${usuario.avatar_url}`)}" alt="Avatar">`
-                    : '🎮';
+                    : `<span class="header-usuario__avatar amigo-avatar--inicial">${escaparHtml(inicialUsuario)}</span>`;
                 contenedorEscritorio.innerHTML = `
                     <a href="${BASE_RUTA}pages/ajustes.html" class="header-usuario" title="Ir a Ajustes / Editar perfil">
                         ${avatarHtml}

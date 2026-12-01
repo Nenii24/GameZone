@@ -5,13 +5,14 @@
  * Soporta filtrado automático por clasificación: Clip, Post con imagen y Post solo texto.
  */
 import { BASE_RUTA, obtenerClips, darLikeClip } from './api.js';
-import { inicializarUIComun, requerirSesionUI, escaparHtml, formatearFecha } from './ui.js';
+import { inicializarUIComun, requerirSesionUI, escaparHtml, renderizarAvatarUsuario, formatearFecha } from './ui.js';
 
 document.addEventListener('DOMContentLoaded', async () => {
-    await inicializarUIComun();
+    const usuario = await inicializarUIComun();
 
     const contenedorClips = document.getElementById('contenedor-clips');
     const estadoClips = document.getElementById('estado-clips');
+    const btnMisPublicaciones = document.getElementById('btn-mis-publicaciones');
     const btnAbrirFiltro = document.getElementById('btn-abrir-filtro');
     const menuFiltro = document.getElementById('menu-filtro');
     const filtroDropdown = document.getElementById('filtro-dropdown');
@@ -20,6 +21,19 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     let publicaciones = [];
     let filtroActivo = 'todos';
+    let soloMios = false;
+
+    if (usuario && btnMisPublicaciones) {
+        btnMisPublicaciones.style.display = 'inline-flex';
+    }
+
+    const esPublicacionPropia = (item) => {
+        if (!usuario) return false;
+        if (item.autor_id !== null && item.autor_id !== undefined && String(item.autor_id) === String(usuario.id)) {
+            return true;
+        }
+        return String(item.autor || '').trim().toLowerCase() === String(usuario.gamertag || '').trim().toLowerCase();
+    };
 
     // Botón cuadrado [+] arriba a la derecha: solo permite pasar si tiene sesión iniciada
     btnIrCrear?.addEventListener('click', () => {
@@ -27,35 +41,40 @@ document.addEventListener('DOMContentLoaded', async () => {
         window.location.href = 'crear-publicacion.html';
     });
 
-    const obtenerEtiquetaTipo = (item) => {
-        if (item.tipo === 'clip' || item.video_url) {
-            return { texto: '🎬 Clip', clase: 'badge-tipo--clip' };
-        }
-        if (item.tiene_imagen || item.imagen_url) {
-            return { texto: '🖼️ Post con imagen', clase: 'badge-tipo--imagen' };
-        }
-        return { texto: '📝 Post', clase: 'badge-tipo--texto' };
-    };
-
     const renderizar = () => {
         const texto = (inputBusqueda?.value || '').toLowerCase().trim();
-        const filtradas = texto
-            ? publicaciones.filter(c =>
+        let filtradas = publicaciones;
+
+        if (soloMios) {
+            filtradas = filtradas.filter(esPublicacionPropia);
+        }
+
+        if (texto) {
+            filtradas = filtradas.filter(c =>
                 `${c.titulo} ${c.descripcion} ${c.juego} ${c.autor}`.toLowerCase().includes(texto)
-            )
-            : publicaciones;
+            );
+        }
+
+        if (btnMisPublicaciones && usuario) {
+            const totalMios = publicaciones.filter(esPublicacionPropia).length;
+            btnMisPublicaciones.textContent = `Mis publicaciones (${totalMios})`;
+            btnMisPublicaciones.classList.toggle('activo', soloMios);
+        }
 
         contenedorClips.innerHTML = '';
 
         if (filtradas.length === 0) {
-            estadoClips.innerHTML = '<div class="torneos-api__cargando">No hay publicaciones con este filtro.</div>';
+            estadoClips.innerHTML = `<div class="torneos-api__cargando">${
+                soloMios
+                    ? 'Aún no has subido ninguna publicación con este filtro. Pulsa el botón + para crear una.'
+                    : 'No hay publicaciones con este filtro.'
+            }</div>`;
             return;
         }
 
         estadoClips.innerHTML = '';
 
         filtradas.forEach(item => {
-            const etiqueta = obtenerEtiquetaTipo(item);
             let mediaHtml = '';
 
             if (item.video_url) {
@@ -86,7 +105,6 @@ document.addEventListener('DOMContentLoaded', async () => {
                 <header class="tarjeta-video__header">
                     <div class="tarjeta-video__info">
                         <div class="feed-meta-superior">
-                            <span class="badge-tipo ${etiqueta.clase}">${etiqueta.texto}</span>
                             <span class="tarjeta-video__tag">${escaparHtml(item.juego)}</span>
                         </div>
                         <h3 class="tarjeta-video__titulo">${escaparHtml(item.titulo)}</h3>
@@ -97,6 +115,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                             <span class="autor__nombre">${escaparHtml(item.autor)}</span>
                             <time class="autor__tiempo">${escaparHtml(formatearFecha(item.fecha_creacion))}</time>
                         </div>
+                        ${renderizarAvatarUsuario(item.autor_avatar, item.autor, 'amigo-avatar')}
                     </div>
                 </header>
 
@@ -105,20 +124,28 @@ document.addEventListener('DOMContentLoaded', async () => {
                 <div class="tarjeta-video__footer">
                     <span class="autor__tiempo">${escaparHtml(item.categoria || 'Comunidad')}</span>
                     <div class="tarjeta-torneo__acciones">
-                        <button type="button" class="tarjeta-torneo__btn-detalle btn-like">❤️ ${escaparHtml(item.likes)}</button>
-                        <a href="detalle.html?tipo=clip&id=${encodeURIComponent(item.id)}" class="tarjeta-torneo__btn-detalle">Ver detalle</a>
+                        <button type="button" class="tarjeta-torneo__btn-detalle btn-like ${item.usuario_dio_like ? 'activo' : ''}" title="${item.usuario_dio_like ? 'Quitar me gusta' : 'Dar me gusta'}">${item.usuario_dio_like ? '♥' : '♡'} ${escaparHtml(item.likes)}</button>
                     </div>
                 </div>
             `;
 
+            tarjeta.addEventListener('click', (e) => {
+                if (e.target.closest('video, button, a')) return;
+                window.location.href = `detalle.html?tipo=clip&id=${encodeURIComponent(item.id)}`;
+            });
+
             tarjeta.querySelector('.btn-like')?.addEventListener('click', async (e) => {
+                e.stopPropagation();
                 if (!requerirSesionUI('dar me gusta a una publicación')) return;
                 const btn = e.currentTarget;
                 btn.disabled = true;
                 try {
                     const actualizado = await darLikeClip(item.id);
                     item.likes = actualizado.likes;
-                    btn.textContent = `❤️ ${item.likes}`;
+                    item.usuario_dio_like = Boolean(actualizado.usuario_dio_like);
+                    btn.classList.toggle('activo', item.usuario_dio_like);
+                    btn.title = item.usuario_dio_like ? 'Quitar me gusta' : 'Dar me gusta';
+                    btn.textContent = `${item.usuario_dio_like ? '♥' : '♡'} ${item.likes}`;
                 } catch (err) {
                     console.error(err);
                 } finally {
@@ -147,6 +174,11 @@ document.addEventListener('DOMContentLoaded', async () => {
             estadoClips.innerHTML = `<div class="torneos-api__error"><p>⚠️ ${escaparHtml(err.message)}</p></div>`;
         }
     };
+
+    btnMisPublicaciones?.addEventListener('click', () => {
+        soloMios = !soloMios;
+        renderizar();
+    });
 
     btnAbrirFiltro?.addEventListener('click', (e) => {
         e.stopPropagation();

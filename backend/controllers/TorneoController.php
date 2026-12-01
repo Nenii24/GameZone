@@ -30,12 +30,15 @@ class TorneoController {
         } elseif ($metodo === 'POST') {
             requerirAdmin();
             $this->crear();
+        } elseif ($metodo === 'PATCH') {
+            $usuario = requerirSesion();
+            $this->alternarInscripcion($usuario);
         } elseif ($metodo === 'DELETE') {
             requerirAdmin();
             $this->eliminar();
         } else {
-            header('Allow: GET, POST, PUT, DELETE');
-            responder(['error' => 'Método no permitido. Usa GET, POST, PUT o DELETE.'], 405);
+            header('Allow: GET, POST, PUT, PATCH, DELETE');
+            responder(['error' => 'Método no permitido. Usa GET, POST, PUT, PATCH o DELETE.'], 405);
         }
     }
 
@@ -98,8 +101,9 @@ class TorneoController {
         if ($titulo === '' || longitudTexto($titulo) < 3) {
             $errores[] = 'El título del torneo debe tener al menos 3 caracteres.';
         }
-        if ($juego === '' || longitudTexto($juego) < 2) {
-            $errores[] = 'El nombre del juego debe tener al menos 2 caracteres.';
+        $juegoValido = validarJuegoPermitido($juego);
+        if ($juegoValido === null) {
+            $errores[] = 'Juego no permitido. Solo se aceptan: Fortnite, Valorant, Rocket League y Overwatch.';
         }
         if ($fecha === '' || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $fecha)) {
             $errores[] = 'La fecha del torneo debe tener formato válido (AAAA-MM-DD).';
@@ -122,7 +126,7 @@ class TorneoController {
 
         return [
             'titulo' => $titulo,
-            'juego' => $juego,
+            'juego' => $juegoValido,
             'descripcion' => $descripcion !== '' ? $descripcion : 'Torneo oficial organizado en UltiHub.',
             'fecha' => $fecha,
             'cupos' => $cuposValidos,
@@ -132,19 +136,42 @@ class TorneoController {
     }
 
     private function listarODetalle() {
+        $sesion = obtenerUsuarioSesion();
+        $idUsuario = $sesion['id'] ?? null;
+
         if (isset($_GET['id'])) {
             $id = filter_var($_GET['id'], FILTER_VALIDATE_INT);
             if ($id === false) {
                 responder(['error' => 'ID de torneo inválido.'], 400);
             }
-            $torneo = $this->modelo->obtenerPorId($id);
+            $torneo = $this->modelo->obtenerPorId($id, $idUsuario);
             if (!$torneo) {
                 responder(['error' => 'Torneo no encontrado.'], 404);
             }
             responder($torneo, 200);
         }
 
-        responder($this->modelo->obtenerTodos(), 200);
+        responder($this->modelo->obtenerTodos($idUsuario), 200);
+    }
+
+    private function alternarInscripcion($usuario) {
+        $id = filter_var($_GET['id'] ?? null, FILTER_VALIDATE_INT);
+        if ($id === false || $id === null) {
+            responder(['error' => 'Debes indicar un ID de torneo válido para inscribirte.'], 400);
+        }
+
+        $resultado = $this->modelo->alternarInscripcion($id, $usuario['id']);
+        if ($resultado === null) {
+            responder(['error' => 'Torneo no encontrado.'], 404);
+        }
+        if ($resultado === 'lleno') {
+            responder(['error' => 'Este torneo ya no tiene cupos disponibles.'], 422);
+        }
+        if ($resultado === false) {
+            responder(['error' => 'No se pudo procesar tu inscripción en el servidor.'], 500);
+        }
+
+        responder($resultado, 200);
     }
 
     private function crear() {

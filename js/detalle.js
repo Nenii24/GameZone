@@ -3,11 +3,13 @@
  * Lee ?tipo=torneo&id=N o ?tipo=clip&id=N desde la URL, consulta la API
  * correspondiente con fetch() y muestra toda la información detallada.
  */
-import { BASE_RUTA, obtenerTorneoPorId, obtenerClipPorId, darLikeClip } from './api.js';
+import { BASE_RUTA, obtenerTorneoPorId, obtenerClipPorId, darLikeClip, alternarInscripcionTorneo } from './api.js';
 import {
     inicializarUIComun,
     requerirSesionUI,
     escaparHtml,
+    renderizarIconosPlataforma,
+    renderizarAvatarUsuario,
     formatearFecha,
     mostrarAlerta,
     obtenerFavoritos,
@@ -40,8 +42,8 @@ document.addEventListener('DOMContentLoaded', async () => {
             const esVideo = clip.tipo === 'clip' || Boolean(clip.video_url);
             const esConImagen = !esVideo && (Boolean(clip.tiene_imagen) || Boolean(clip.imagen_url));
             const clasificacionTexto = esVideo
-                ? '🎬 Clip (Video)'
-                : (esConImagen ? '🖼️ Post con imagen' : '📝 Post (Solo texto)');
+                ? 'Clip (Video)'
+                : (esConImagen ? 'Post con imagen' : 'Post (Solo texto)');
 
             encabezado.textContent = `${esVideo ? 'Clip' : 'Post'}: ${clip.titulo}`;
 
@@ -60,10 +62,9 @@ document.addEventListener('DOMContentLoaded', async () => {
                 <article class="detalle-card">
                     <div class="detalle-card__cabecera">
                         <div>
-                            <span class="registro-card__tag">${clasificacionTexto}</span>
+                            <span class="registro-card__tag">${escaparHtml(clip.juego)}</span>
                             <h2>${escaparHtml(clip.titulo)}</h2>
                         </div>
-                        <span class="tarjeta-torneo__badge">ID #${escaparHtml(clip.id)}</span>
                     </div>
 
                     ${mediaHtml}
@@ -72,16 +73,15 @@ document.addEventListener('DOMContentLoaded', async () => {
 
                     <div class="detalle-meta-grid">
                         <div class="detalle-meta-item">
-                            <span>Clasificación</span>
-                            <strong>${clasificacionTexto}</strong>
-                        </div>
-                        <div class="detalle-meta-item">
                             <span>Juego</span>
                             <strong>${escaparHtml(clip.juego)}</strong>
                         </div>
                         <div class="detalle-meta-item">
                             <span>Autor</span>
-                            <strong>${escaparHtml(clip.autor)}</strong>
+                            <div class="amigo-identidad">
+                                ${renderizarAvatarUsuario(clip.autor_avatar, clip.autor, 'amigo-avatar')}
+                                <strong>${escaparHtml(clip.autor)}</strong>
+                            </div>
                         </div>
                         <div class="detalle-meta-item">
                             <span>Fecha de publicación</span>
@@ -89,102 +89,138 @@ document.addEventListener('DOMContentLoaded', async () => {
                         </div>
                         <div class="detalle-meta-item">
                             <span>Me gusta</span>
-                            <strong id="detalle-likes">❤️ ${escaparHtml(clip.likes)}</strong>
+                            <strong id="detalle-likes">${clip.usuario_dio_like ? '♥' : '♡'} ${escaparHtml(clip.likes)}</strong>
                         </div>
                     </div>
 
                     <div class="detalle-acciones">
-                        <button type="button" class="torneos-form__btn" id="btn-like-detalle">❤️ Dar Me gusta</button>
+                        <button type="button" class="tarjeta-torneo__btn-detalle btn-like ${clip.usuario_dio_like ? 'activo' : ''}" id="btn-like-detalle">${clip.usuario_dio_like ? '♥ Te gusta' : '♡ Dar Me gusta'}</button>
                         <a href="clips.html" class="tarjeta-torneo__btn-detalle">← Volver al feed</a>
                     </div>
                 </article>
             `;
 
-            document.getElementById('btn-like-detalle')?.addEventListener('click', async () => {
+            document.getElementById('btn-like-detalle')?.addEventListener('click', async (e) => {
                 if (!requerirSesionUI('dar me gusta a un clip')) return;
+                const btn = e.currentTarget;
+                btn.disabled = true;
                 try {
                     const act = await darLikeClip(clip.id);
-                    document.getElementById('detalle-likes').textContent = `❤️ ${act.likes}`;
+                    clip.likes = act.likes;
+                    clip.usuario_dio_like = Boolean(act.usuario_dio_like);
+                    btn.classList.toggle('activo', clip.usuario_dio_like);
+                    btn.textContent = clip.usuario_dio_like ? '♥ Te gusta' : '♡ Dar Me gusta';
+                    document.getElementById('detalle-likes').textContent = `${clip.usuario_dio_like ? '♥' : '♡'} ${clip.likes}`;
                 } catch (err) {
                     mostrarAlerta({ title: 'Error', text: err.message, confirmButtonText: 'Aceptar' });
+                } finally {
+                    btn.disabled = false;
                 }
             });
         } else {
-            const torneo = await obtenerTorneoPorId(id);
+            let torneo = await obtenerTorneoPorId(id);
             encabezado.textContent = `Torneo: ${torneo.titulo}`;
-            const esFav = obtenerFavoritos().includes(torneo.id);
-            const rutaImg = `${BASE_RUTA}${torneo.imagen || 'assets/img/over.jpg'}`;
 
-            contenedor.innerHTML = `
-                <article class="detalle-card">
-                    <div class="detalle-card__cabecera">
-                        <div>
-                            <span class="registro-card__tag">${escaparHtml(torneo.juego)}</span>
-                            <h2>${escaparHtml(torneo.titulo)}</h2>
+            const renderizarDetalleTorneo = () => {
+                const esFav = obtenerFavoritos().includes(torneo.id);
+                const rutaImg = `${BASE_RUTA}${torneo.imagen || 'assets/img/over.jpg'}`;
+                const inscritosCount = Number(torneo.inscritos_count || 0);
+                const estaInscrito = Boolean(torneo.usuario_inscrito);
+                const estaLleno = !estaInscrito && inscritosCount >= Number(torneo.cupos);
+
+                const textoBtn = estaInscrito
+                    ? '✓ Inscrito (Cancelar registro)'
+                    : (estaLleno ? 'Cupos llenos' : 'Inscribirse al torneo');
+                const claseBtn = estaInscrito
+                    ? 'torneos-form__btn tarjeta-torneo__btn-inscribir--inscrito'
+                    : 'torneos-form__btn';
+
+                contenedor.innerHTML = `
+                    <article class="detalle-card">
+                        <div class="detalle-card__cabecera">
+                            <div>
+                                <span class="registro-card__tag">${escaparHtml(torneo.juego)}</span>
+                                <h2>${escaparHtml(torneo.titulo)}</h2>
+                            </div>
+                            ${estaInscrito ? '<span class="tarjeta-torneo__badge tarjeta-torneo__badge--inscrito">✓ Registrado</span>' : ''}
                         </div>
-                        <span class="tarjeta-torneo__badge">Torneo #${escaparHtml(torneo.id)}</span>
-                    </div>
 
-                    <img class="detalle-card__imagen" src="${escaparHtml(rutaImg)}" alt="${escaparHtml(torneo.titulo)}">
+                        <img class="detalle-card__imagen" src="${escaparHtml(rutaImg)}" alt="${escaparHtml(torneo.titulo)}">
 
-                    <p class="detalle-card__descripcion">${escaparHtml(torneo.descripcion || 'Torneo oficial organizado en UltiHub.')}</p>
+                        <p class="detalle-card__descripcion">${escaparHtml(torneo.descripcion || 'Torneo oficial organizado en UltiHub.')}</p>
 
-                    <div class="detalle-meta-grid">
-                        <div class="detalle-meta-item">
-                            <span>Fecha</span>
-                            <strong>📅 ${escaparHtml(formatearFecha(torneo.fecha))}</strong>
+                        <div class="detalle-meta-grid">
+                            <div class="detalle-meta-item">
+                                <span>Fecha</span>
+                                <strong>${escaparHtml(formatearFecha(torneo.fecha))}</strong>
+                            </div>
+                            <div class="detalle-meta-item">
+                                <span>Cupos e inscritos</span>
+                                <strong>${escaparHtml(inscritosCount)}/${escaparHtml(torneo.cupos)} inscritos</strong>
+                            </div>
+                            <div class="detalle-meta-item">
+                                <span>Plataforma</span>
+                                <strong>${renderizarIconosPlataforma(torneo.plataforma)}</strong>
+                            </div>
+                            <div class="detalle-meta-item">
+                                <span>Premio</span>
+                                <strong>${escaparHtml(torneo.premio || 'Por definir')}</strong>
+                            </div>
                         </div>
-                        <div class="detalle-meta-item">
-                            <span>Cupos disponibles</span>
-                            <strong>👥 ${escaparHtml(torneo.cupos)} participantes</strong>
-                        </div>
-                        <div class="detalle-meta-item">
-                            <span>Plataforma</span>
-                            <strong>🎮 ${escaparHtml(torneo.plataforma)}</strong>
-                        </div>
-                        <div class="detalle-meta-item">
-                            <span>Premio</span>
-                            <strong>🏅 ${escaparHtml(torneo.premio || 'Por definir')}</strong>
-                        </div>
-                    </div>
 
-                    <div class="detalle-acciones">
-                        <button type="button" class="torneos-form__btn" id="btn-inscribir-detalle">Inscribirse al torneo</button>
-                        <button type="button" class="tarjeta-torneo__btn-detalle" id="btn-fav-detalle">
-                            ${esFav ? '★ Guardado en favoritos' : '☆ Guardar en favoritos'}
-                        </button>
-                        <a href="torneos.html" class="tarjeta-torneo__btn-detalle">← Volver a Torneos</a>
-                    </div>
-                </article>
-            `;
+                        <div class="detalle-acciones">
+                            <button type="button" class="${claseBtn}" id="btn-inscribir-detalle" ${estaLleno ? 'disabled' : ''}>${textoBtn}</button>
+                            <button type="button" class="tarjeta-torneo__btn-detalle" id="btn-fav-detalle">
+                                ${esFav ? '★ Guardado en favoritos' : '☆ Guardar en favoritos'}
+                            </button>
+                            <a href="torneos.html" class="tarjeta-torneo__btn-detalle">← Volver a Torneos</a>
+                        </div>
+                    </article>
+                `;
 
-            document.getElementById('btn-inscribir-detalle')?.addEventListener('click', () => {
-                if (!requerirSesionUI('inscribirte a un torneo')) return;
-                mostrarAlerta({
-                    title: `¿Confirmar inscripción a ${torneo.titulo}?`,
-                    text: `Fecha: ${formatearFecha(torneo.fecha)} • Plataforma: ${torneo.plataforma}`,
-                    showCancelButton: true,
-                    confirmButtonText: 'Sí, inscribirme',
-                    cancelButtonText: 'Cancelar'
-                }).then(res => {
-                    if (res.isConfirmed) {
+                document.getElementById('btn-inscribir-detalle')?.addEventListener('click', async () => {
+                    if (!requerirSesionUI('inscribirte a un torneo')) return;
+                    const confirmacion = await mostrarAlerta({
+                        title: estaInscrito
+                            ? `¿Cancelar registro en ${torneo.titulo}?`
+                            : `¿Confirmar inscripción a ${torneo.titulo}?`,
+                        text: estaInscrito
+                            ? 'Se liberará tu lugar en este torneo.'
+                            : `Fecha: ${formatearFecha(torneo.fecha)} • Plataforma: ${torneo.plataforma}`,
+                        showCancelButton: true,
+                        confirmButtonText: estaInscrito ? 'Sí, cancelar registro' : 'Sí, inscribirme',
+                        cancelButtonText: 'Volver'
+                    });
+
+                    if (!confirmacion.isConfirmed) return;
+
+                    try {
+                        const res = await alternarInscripcionTorneo(torneo.id);
+                        torneo = res.torneo;
+                        renderizarDetalleTorneo();
                         mostrarAlerta({
-                            title: '¡Inscripción confirmada!',
-                            text: `Te esperamos en "${torneo.titulo}".`,
+                            title: res.accion === 'inscrito' ? '¡Inscripción confirmada!' : 'Registro cancelado',
+                            text: res.accion === 'inscrito'
+                                ? `Te esperamos en "${torneo.titulo}". Ya puedes verlo en la sección Torneos.`
+                                : `Cancelaste tu registro en "${torneo.titulo}".`,
                             confirmButtonText: 'Aceptar'
                         });
+                    } catch (err) {
+                        mostrarAlerta({ title: 'No se pudo completar', text: err.message, confirmButtonText: 'Entendido' });
                     }
                 });
-            });
 
-            document.getElementById('btn-fav-detalle')?.addEventListener('click', (e) => {
-                if (!requerirSesionUI('guardar torneos en favoritos')) return;
-                let favs = obtenerFavoritos();
-                const existe = favs.includes(torneo.id);
-                favs = existe ? favs.filter(x => x !== torneo.id) : [...favs, torneo.id];
-                guardarFavoritos(favs);
-                e.currentTarget.textContent = !existe ? '★ Guardado en favoritos' : '☆ Guardar en favoritos';
-            });
+                document.getElementById('btn-fav-detalle')?.addEventListener('click', (e) => {
+                    if (!requerirSesionUI('guardar torneos en favoritos')) return;
+                    let favs = obtenerFavoritos();
+                    const existe = favs.includes(torneo.id);
+                    favs = existe ? favs.filter(x => x !== torneo.id) : [...favs, torneo.id];
+                    guardarFavoritos(favs);
+                    e.currentTarget.textContent = !existe ? '★ Guardado en favoritos' : '☆ Guardar en favoritos';
+                });
+            };
+
+            renderizarDetalleTorneo();
         }
     } catch (error) {
         contenedor.innerHTML = `

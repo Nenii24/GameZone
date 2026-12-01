@@ -22,7 +22,7 @@
                 <img class="header__logo" src="../assets/img/logotipo-ultihub-sin-fondo.svg" alt="Logo UltiHub" width="130" loading="lazy">
             </a>
             <div>
-                <h1>Torneos UltiHub 🏆</h1>
+                <h1>Torneos UltiHub</h1>
                 <h2>Explora competencias activas e inscríbete</h2>
             </div>
         </div>
@@ -34,7 +34,7 @@
         </div>
 
         <search class="right">
-            <input class="inicio__busqueda" size="40" type="text" id="busqueda-torneos" placeholder="🔍 Buscar torneo por título o juego..." />
+            <input class="inicio__busqueda" size="40" type="text" id="busqueda-torneos" placeholder="Buscar torneo por título o juego..." />
             <div class="acciones-sesion" id="acciones-sesion">
                 <a href="login.html" class="inicio__btn">Iniciar sesión</a>
                 <a href="registro.html" class="inicio__btn">Registrarse</a>
@@ -78,6 +78,16 @@
     </nav>
 
     <main>
+        <!-- Sección visible cuando el usuario inicia sesión: muestra los torneos en los que está registrado -->
+        <section class="torneos-api" id="seccion-mis-torneos" style="display:none;">
+            <div class="torneos-api__cabecera">
+                <h2 class="torneos-api__titulo">Mis Torneos Registrados</h2>
+            </div>
+
+            <div class="torneos-api__estado" id="estado-mis-torneos" aria-live="polite"></div>
+            <div class="torneos-api__grid" id="contenedor-mis-torneos"></div>
+        </section>
+
         <section class="torneos-api">
             <div class="torneos-api__cabecera">
                 <h2 class="torneos-api__titulo">Catálogo de Torneos</h2>
@@ -85,10 +95,13 @@
                     <select id="filtro-plataforma" class="torneos-api__btn-recargar" aria-label="Filtrar por plataforma">
                         <option value="">Todas las plataformas</option>
                         <option value="PC">PC</option>
+                        <option value="Xbox">Xbox</option>
+                        <option value="PlayStation">PlayStation</option>
+                        <option value="Nintendo Switch">Nintendo Switch</option>
                         <option value="Consolas">Consolas</option>
-                        <option value="PC / Consolas">PC / Consolas</option>
                         <option value="Crossplay">Crossplay</option>
                     </select>
+                    <button type="button" class="torneos-api__btn-filtro" id="btn-solo-inscritos" style="display:none;">✓ Inscritos (0)</button>
                     <button type="button" class="torneos-api__btn-filtro" id="btn-solo-favoritos">★ Favoritos (0)</button>
                     <button type="button" class="torneos-api__btn-recargar" id="btn-recargar-torneos">↻ Actualizar</button>
                 </div>

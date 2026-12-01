@@ -77,6 +77,12 @@ export function eliminarTorneo(id) {
     });
 }
 
+export function alternarInscripcionTorneo(id) {
+    return peticion(`torneos.php?id=${encodeURIComponent(id)}`, {
+        method: 'PATCH'
+    });
+}
+
 /* ==================== CLIPS Y PUBLICACIONES ==================== */
 
 export function obtenerClips(filtros = '') {

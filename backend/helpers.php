@@ -29,6 +29,22 @@ function longitudTexto($texto) {
     return function_exists('mb_strlen') ? mb_strlen($texto, 'UTF-8') : strlen($texto);
 }
 
+// Lista oficial de juegos permitidos en UltiHub
+function obtenerJuegosPermitidos() {
+    return ['Fortnite', 'Valorant', 'Rocket League', 'Overwatch'];
+}
+
+// Valida que el juego pertenezca a la lista permitida y devuelve su nombre normalizado o null
+function validarJuegoPermitido($juego) {
+    $limpio = trim((string)$juego);
+    foreach (obtenerJuegosPermitidos() as $permitido) {
+        if (strcasecmp($limpio, $permitido) === 0) {
+            return $permitido;
+        }
+    }
+    return null;
+}
+
 // Verificamos si hay un usuario autenticado en la sesión actual
 function obtenerUsuarioSesion() {
     iniciarSesionSegura();

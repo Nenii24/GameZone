@@ -22,7 +22,7 @@
                 <img class="header__logo" src="../assets/img/logotipo-ultihub-sin-fondo.svg" alt="Logo UltiHub" width="130" loading="lazy">
             </a>
             <div>
-                <h1>Feed de Clips y Posts 🎬</h1>
+                <h1>Feed de Clips y Posts</h1>
                 <h2>Desliza las jugadas, capturas y publicaciones de la comunidad</h2>
             </div>
         </div>
@@ -34,7 +34,7 @@
         </div>
 
         <search class="right">
-            <input class="inicio__busqueda" size="40" type="text" id="busqueda-clips" placeholder="🔍 Buscar clips, posts, juego o autor..." />
+            <input class="inicio__busqueda" size="40" type="text" id="busqueda-clips" placeholder="Buscar clips, posts, juego o autor..." />
             <div class="acciones-sesion" id="acciones-sesion">
                 <a href="login.html" class="inicio__btn">Iniciar sesión</a>
                 <a href="registro.html" class="inicio__btn">Registrarse</a>
@@ -87,6 +87,11 @@
                 </div>
 
                 <div class="feed-social__controles">
+                    <!-- Botón para filtrar solo las publicaciones subidas por el usuario actual -->
+                    <button type="button" class="torneos-api__btn-filtro" id="btn-mis-publicaciones" style="display:none;">
+                        Mis publicaciones
+                    </button>
+
                     <!-- Botón desplegable para filtrar publicaciones -->
                     <div class="filtro-dropdown" id="filtro-dropdown">
                         <button type="button" class="torneos-api__btn-recargar filtro-dropdown__btn" id="btn-abrir-filtro" aria-expanded="false" aria-haspopup="true">
@@ -94,9 +99,9 @@
                         </button>
                         <div class="filtro-dropdown__menu" id="menu-filtro" hidden>
                             <button type="button" class="filtro-dropdown__opcion activo" data-filtro="todos" data-etiqueta="Filtrar">Todos</button>
-                            <button type="button" class="filtro-dropdown__opcion" data-filtro="clip" data-etiqueta="Filtrar: Clips">🎬 Clips (Videos)</button>
-                            <button type="button" class="filtro-dropdown__opcion" data-filtro="post-imagen" data-etiqueta="Filtrar: Con imagen">🖼️ Posts con imagen</button>
-                            <button type="button" class="filtro-dropdown__opcion" data-filtro="post-texto" data-etiqueta="Filtrar: Solo texto">📝 Posts solo texto</button>
+                            <button type="button" class="filtro-dropdown__opcion" data-filtro="clip" data-etiqueta="Filtrar: Clips">Clips (Videos)</button>
+                            <button type="button" class="filtro-dropdown__opcion" data-filtro="post-imagen" data-etiqueta="Filtrar: Con imagen">Posts con imagen</button>
+                            <button type="button" class="filtro-dropdown__opcion" data-filtro="post-texto" data-etiqueta="Filtrar: Solo texto">Posts solo texto</button>
                         </div>
                     </div>
 

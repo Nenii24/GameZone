@@ -19,7 +19,10 @@
         "cupos": 16,
         "plataforma": "PC",
         "premio": "Tarjetas de regalo + Trofeo digital",
-        "imagen": "assets\/img\/overwatch-juno.jpeg"
+        "imagen": "assets\/img\/overwatch-juno.jpeg",
+        "inscritos": [
+            2
+        ]
     },
     {
         "id": 3,
@@ -53,5 +56,31 @@
         "plataforma": "Crossplay",
         "premio": "2000 Monedas",
         "imagen": "assets\/img\/over.jpg"
+    },
+    {
+        "id": 6,
+        "titulo": "Valorant AC Series 3",
+        "juego": "Valorant",
+        "descripcion": "Torneo oficial organizado en UltiHub.",
+        "fecha": "2026-12-12",
+        "cupos": 12,
+        "plataforma": "PC",
+        "premio": "2000 Monedas",
+        "imagen": "uploads\/torneos\/torneo_1796081048_a1c21250.png",
+        "inscritos": [
+            2
+        ]
+    },
+    {
+        "id": 7,
+        "titulo": "Forna 2 cop",
+        "juego": "fornai",
+        "descripcion": "sdfxgSDghSDFghS",
+        "fecha": "2026-12-02",
+        "cupos": 12,
+        "plataforma": "Crossplay",
+        "premio": "1 moneda",
+        "imagen": "uploads\/torneos\/torneo_1796084259_ce5d42dc.jpg",
+        "inscritos": []
     }
 ]

@@ -201,7 +201,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 <td>${escaparHtml(c.juego)}</td>
                 <td>${escaparHtml(c.categoria)}</td>
                 <td>${escaparHtml(c.autor)}</td>
-                <td>${c.video_url ? '🎬 Clip (Video)' : (c.tiene_imagen || c.imagen_url ? '🖼️ Post con imagen' : '📝 Post texto')}</td>
+                <td>${c.video_url ? 'Clip (Video)' : (c.tiene_imagen || c.imagen_url ? 'Post con imagen' : 'Post texto')}</td>
                 <td class="admin-tabla__acciones">
                     <button type="button" class="btn-editar" data-editar-clip="${c.id}">Editar</button>
                     <button type="button" class="btn-eliminar" data-eliminar-clip="${c.id}">Eliminar</button>

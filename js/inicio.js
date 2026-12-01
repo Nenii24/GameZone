@@ -3,11 +3,13 @@
  * Carga dinámicamente los 2 módulos principales de la API: Torneos y Clips,
  * maneja favoritos en localStorage, likes, filtros y búsqueda en tiempo real.
  */
-import { obtenerTorneos, obtenerClips, darLikeClip } from './api.js';
+import { obtenerTorneos, obtenerClips, darLikeClip, alternarInscripcionTorneo } from './api.js';
 import {
     inicializarUIComun,
     requerirSesionUI,
     escaparHtml,
+    renderizarIconosPlataforma,
+    renderizarAvatarUsuario,
     formatearFecha,
     mostrarAlerta,
     obtenerFavoritos,
@@ -35,6 +37,39 @@ document.addEventListener('DOMContentLoaded', () => {
     let filtroClipsActivo = 'todos';
     let textoBusqueda = '';
 
+    const calcularDiasRestantes = (fechaStr) => {
+        if (typeof fechaStr !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(fechaStr)) {
+            return Number.POSITIVE_INFINITY;
+        }
+        const [anio, mes, dia] = fechaStr.split('-').map(Number);
+        const ahora = new Date();
+        const hoy = new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate());
+        const fechaTorneo = new Date(anio, mes - 1, dia);
+        return Math.round((fechaTorneo - hoy) / 86400000);
+    };
+
+    // Ordena los torneos para mostrar en la fila principal los 5 más cercanos a cerrar respecto a hoy
+    const obtenerTorneosProximosACerrar = (torneos, limite = 5) => {
+        const conDias = torneos.map(t => ({
+            ...t,
+            _diasRestantes: calcularDiasRestantes(t.fecha)
+        }));
+
+        const vigentesConCupo = conDias
+            .filter(t => t._diasRestantes >= 0 && Number(t.inscritos_count || 0) < Number(t.cupos))
+            .sort((a, b) => a._diasRestantes - b._diasRestantes);
+
+        const vigentesLlenos = conDias
+            .filter(t => t._diasRestantes >= 0 && Number(t.inscritos_count || 0) >= Number(t.cupos))
+            .sort((a, b) => a._diasRestantes - b._diasRestantes);
+
+        const pasados = conDias
+            .filter(t => t._diasRestantes < 0)
+            .sort((a, b) => b._diasRestantes - a._diasRestantes);
+
+        return [...vigentesConCupo, ...vigentesLlenos, ...pasados].slice(0, limite);
+    };
+
     const actualizarContadorFavoritos = () => {
         if (!btnSoloFavoritos) return;
         const total = obtenerFavoritos().length;
@@ -56,6 +91,11 @@ document.addEventListener('DOMContentLoaded', () => {
             );
         }
 
+        // En la página principal mostramos los 5 torneos más cercanos a cerrar; el catálogo completo está en pages/torneos.html
+        if (!textoBusqueda && !mostrarSoloFavoritos) {
+            visibles = obtenerTorneosProximosACerrar(visibles, 5);
+        }
+
         contenedorTorneos.innerHTML = '';
         actualizarContadorFavoritos();
 
@@ -74,6 +114,24 @@ document.addEventListener('DOMContentLoaded', () => {
             const esFav = favoritos.includes(torneo.id);
             const fechaLegible = formatearFecha(torneo.fecha);
             const rutaBanner = torneo.imagen || 'assets/img/over.jpg';
+            const inscritosCount = Number(torneo.inscritos_count || 0);
+            const estaInscrito = Boolean(torneo.usuario_inscrito);
+            const estaLleno = !estaInscrito && inscritosCount >= Number(torneo.cupos);
+
+            let textoBoton = 'Inscribirse';
+            let claseBoton = 'tarjeta-torneo__btn-inscribir';
+            if (estaInscrito) {
+                textoBoton = '✓ Inscrito';
+                claseBoton += ' tarjeta-torneo__btn-inscribir--inscrito';
+            } else if (estaLleno) {
+                textoBoton = 'Cupos llenos';
+            }
+
+            const badgeHtml = estaInscrito
+                ? `<span class="tarjeta-torneo__badge tarjeta-torneo__badge--inscrito">✓ Registrado</span>`
+                : (estaLleno
+                    ? `<span class="tarjeta-torneo__badge tarjeta-torneo__badge--lleno">Lleno</span>`
+                    : '');
 
             const tarjeta = document.createElement('article');
             tarjeta.className = 'tarjeta-torneo';
@@ -83,16 +141,16 @@ document.addEventListener('DOMContentLoaded', () => {
                 <div class="tarjeta-torneo__cuerpo">
                     <div class="tarjeta-torneo__top">
                         <span class="tarjeta-torneo__juego">${escaparHtml(torneo.juego)}</span>
-                        <span class="tarjeta-torneo__badge">#${escaparHtml(torneo.id)}</span>
+                        ${badgeHtml}
                     </div>
                     <h3 class="tarjeta-torneo__titulo">${escaparHtml(torneo.titulo)}</h3>
                     <ul class="tarjeta-torneo__detalles">
-                        <li>📅 ${escaparHtml(fechaLegible)}</li>
-                        <li>👥 ${escaparHtml(torneo.cupos)} participantes</li>
-                        <li>🎮 ${escaparHtml(torneo.plataforma)}</li>
+                        <li>Fecha: ${escaparHtml(fechaLegible)}</li>
+                        <li>Cupos: ${escaparHtml(inscritosCount)}/${escaparHtml(torneo.cupos)} inscritos</li>
+                        <li>${renderizarIconosPlataforma(torneo.plataforma)}</li>
                     </ul>
                     <div class="tarjeta-torneo__acciones">
-                        <button type="button" class="tarjeta-torneo__btn-inscribir">Inscribirse</button>
+                        <button type="button" class="${claseBoton}" ${estaLleno ? 'disabled' : ''}>${textoBoton}</button>
                         <button type="button" class="tarjeta-torneo__btn-fav ${esFav ? 'favorito' : ''}" title="Guardar en favoritos">
                             ${esFav ? '★' : '☆'}
                         </button>
@@ -105,24 +163,36 @@ document.addEventListener('DOMContentLoaded', () => {
                 window.location.href = `pages/detalle.html?tipo=torneo&id=${encodeURIComponent(torneo.id)}`;
             });
 
-            tarjeta.querySelector('.tarjeta-torneo__btn-inscribir')?.addEventListener('click', (e) => {
+            tarjeta.querySelector('.tarjeta-torneo__btn-inscribir')?.addEventListener('click', async (e) => {
                 e.stopPropagation();
                 if (!requerirSesionUI('inscribirte a un torneo')) return;
-                mostrarAlerta({
-                    title: `¿Inscribirse a ${torneo.titulo}?`,
-                    text: `Juego: ${torneo.juego} • Fecha: ${fechaLegible}`,
+                const confirmacion = await mostrarAlerta({
+                    title: estaInscrito
+                        ? `¿Cancelar registro en ${torneo.titulo}?`
+                        : `¿Inscribirse a ${torneo.titulo}?`,
+                    text: estaInscrito
+                        ? 'Se liberará tu lugar en este torneo.'
+                        : `Juego: ${torneo.juego} • Fecha: ${fechaLegible}`,
                     showCancelButton: true,
-                    confirmButtonText: 'Sí, inscribirme',
-                    cancelButtonText: 'Cancelar'
-                }).then(res => {
-                    if (res.isConfirmed) {
-                        mostrarAlerta({
-                            title: '¡Inscripción confirmada!',
-                            text: `Tu lugar en "${torneo.titulo}" ha sido registrado.`,
-                            confirmButtonText: 'Aceptar'
-                        });
-                    }
+                    confirmButtonText: estaInscrito ? 'Sí, cancelar registro' : 'Sí, inscribirme',
+                    cancelButtonText: 'Volver'
                 });
+
+                if (!confirmacion.isConfirmed) return;
+
+                try {
+                    const res = await alternarInscripcionTorneo(torneo.id);
+                    await cargarTorneos();
+                    mostrarAlerta({
+                        title: res.accion === 'inscrito' ? '¡Inscripción confirmada!' : 'Registro cancelado',
+                        text: res.accion === 'inscrito'
+                            ? `Tu lugar en "${torneo.titulo}" ha sido registrado.`
+                            : `Cancelaste tu registro en "${torneo.titulo}".`,
+                        confirmButtonText: 'Aceptar'
+                    });
+                } catch (err) {
+                    mostrarAlerta({ title: 'No se pudo completar', text: err.message, confirmButtonText: 'Entendido' });
+                }
             });
 
             tarjeta.querySelector('.tarjeta-torneo__btn-fav')?.addEventListener('click', (e) => {
@@ -161,16 +231,6 @@ document.addEventListener('DOMContentLoaded', () => {
         estadoClips.innerHTML = '';
 
         visibles.forEach(clip => {
-            let etiquetaTexto = '📝 Post';
-            let etiquetaClase = 'badge-tipo--texto';
-            if (clip.tipo === 'clip' || clip.video_url) {
-                etiquetaTexto = '🎬 Clip';
-                etiquetaClase = 'badge-tipo--clip';
-            } else if (clip.tiene_imagen || clip.imagen_url) {
-                etiquetaTexto = '🖼️ Post con imagen';
-                etiquetaClase = 'badge-tipo--imagen';
-            }
-
             let mediaHtml = '';
             if (clip.video_url) {
                 mediaHtml = `<div class="tarjeta-video__media">
@@ -191,9 +251,6 @@ document.addEventListener('DOMContentLoaded', () => {
             tarjeta.innerHTML = `
                 <header class="tarjeta-video__header">
                     <div class="tarjeta-video__info">
-                        <div class="feed-meta-superior">
-                            <span class="badge-tipo ${etiquetaClase}">${etiquetaTexto}</span>
-                        </div>
                         <h3 class="tarjeta-video__titulo">${escaparHtml(clip.titulo)}</h3>
                         <p class="tarjeta-video__descripcion">${escaparHtml(clip.descripcion)}</p>
                     </div>
@@ -202,6 +259,7 @@ document.addEventListener('DOMContentLoaded', () => {
                             <span class="autor__nombre">${escaparHtml(clip.autor)}</span>
                             <time class="autor__tiempo">${escaparHtml(formatearFecha(clip.fecha_creacion))}</time>
                         </div>
+                        ${renderizarAvatarUsuario(clip.autor_avatar, clip.autor, 'amigo-avatar')}
                     </div>
                 </header>
 
@@ -210,20 +268,28 @@ document.addEventListener('DOMContentLoaded', () => {
                 <div class="tarjeta-video__footer">
                     <span class="tarjeta-video__tag">${escaparHtml(clip.juego)} • ${escaparHtml(clip.categoria)}</span>
                     <div class="tarjeta-torneo__acciones">
-                        <button type="button" class="tarjeta-torneo__btn-detalle btn-like">❤️ ${escaparHtml(clip.likes)}</button>
-                        <a href="pages/detalle.html?tipo=clip&id=${encodeURIComponent(clip.id)}" class="tarjeta-torneo__btn-detalle">Ver detalle</a>
+                        <button type="button" class="tarjeta-torneo__btn-detalle btn-like ${clip.usuario_dio_like ? 'activo' : ''}" title="${clip.usuario_dio_like ? 'Quitar me gusta' : 'Dar me gusta'}">${clip.usuario_dio_like ? '♥' : '♡'} ${escaparHtml(clip.likes)}</button>
                     </div>
                 </div>
             `;
 
+            tarjeta.addEventListener('click', (e) => {
+                if (e.target.closest('video, button, a')) return;
+                window.location.href = `pages/detalle.html?tipo=clip&id=${encodeURIComponent(clip.id)}`;
+            });
+
             tarjeta.querySelector('.btn-like')?.addEventListener('click', async (e) => {
+                e.stopPropagation();
                 if (!requerirSesionUI('dar me gusta a un clip')) return;
                 const btn = e.currentTarget;
                 btn.disabled = true;
                 try {
                     const actualizado = await darLikeClip(clip.id);
                     clip.likes = actualizado.likes;
-                    btn.textContent = `❤️ ${clip.likes}`;
+                    clip.usuario_dio_like = Boolean(actualizado.usuario_dio_like);
+                    btn.classList.toggle('activo', clip.usuario_dio_like);
+                    btn.title = clip.usuario_dio_like ? 'Quitar me gusta' : 'Dar me gusta';
+                    btn.textContent = `${clip.usuario_dio_like ? '♥' : '♡'} ${clip.likes}`;
                 } catch (err) {
                     console.error(err);
                 } finally {

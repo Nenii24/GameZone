@@ -9,6 +9,7 @@ import { BASE_RUTA, obtenerUsuarios } from './api.js';
 import {
     inicializarUIComun,
     escaparHtml,
+    renderizarIconosPlataforma,
     mostrarAlerta
 } from './ui.js';
 
@@ -59,7 +60,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         const misAmigos = leerMisAmigos(jugadores);
         const filtro = (inputBusqueda?.value || '').toLowerCase().trim();
 
-        btnMisAmigos.textContent = `👥 Mis amigos (${misAmigos.length})`;
+        btnMisAmigos.textContent = `Mis amigos (${misAmigos.length})`;
         btnMisAmigos.classList.toggle('activo', modoVista === 'amigos');
         btnExplorar.classList.toggle('activo', modoVista === 'explorar');
         tituloSeccion.textContent = modoVista === 'amigos' ? 'Mis Amigos' : 'Buscar jugadores en UltiHub';
@@ -75,7 +76,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (visibles.length === 0) {
             estado.innerHTML = `<div class="torneos-api__cargando">${
                 modoVista === 'amigos'
-                    ? 'Aún no tienes amigos agregados. Pulsa "🔍 Buscar jugadores" para añadir compañeros.'
+                    ? 'Aún no tienes amigos agregados. Pulsa "Buscar jugadores" para añadir compañeros.'
                     : 'No se encontraron jugadores con esa búsqueda.'
             }</div>`;
             return;
@@ -102,8 +103,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                     <span class="estado-badge ${offline ? 'estado-badge--offline' : ''}">${escaparHtml(jugador.estado || 'En línea')}</span>
                 </div>
                 <ul class="tarjeta-torneo__detalles">
-                    <li>🕹️ Plataforma: ${escaparHtml((jugador.plataforma || 'PC').toUpperCase())}</li>
-                    <li>🎯 Actividad: ${escaparHtml(jugador.juego_actual || 'UltiHub')}</li>
+                    <li>${renderizarIconosPlataforma((jugador.plataforma || 'PC').toUpperCase())}</li>
+                    <li>Actividad: ${escaparHtml(jugador.juego_actual || 'UltiHub')}</li>
                 </ul>
                 <button type="button" class="${esAmigo ? 'tarjeta-torneo__btn-detalle' : 'tarjeta-torneo__btn-inscribir'} btn-toggle-amigo">
                     ${esAmigo ? '✓ Amigo agregado (Quitar)' : '+ Agregar amigo'}

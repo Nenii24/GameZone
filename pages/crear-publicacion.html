@@ -17,7 +17,7 @@
                 <img class="header__logo" src="../assets/img/logotipo-ultihub-sin-fondo.svg" alt="Logo UltiHub" width="120" loading="lazy">
             </a>
             <div>
-                <h1>Crear publicación ✨</h1>
+                <h1>Crear publicación</h1>
                 <h2>Publica solo texto o adjunta una imagen o video</h2>
             </div>
         </div>
@@ -36,7 +36,7 @@
             <div class="registro-card__encabezado">
                 <div class="crear-pub__estado-tipo">
                     <span class="registro-card__tag">Nueva publicación</span>
-                    <span class="badge-tipo badge-tipo--texto" id="badge-clasificacion">📝 Post (Solo texto)</span>
+                    <span class="badge-tipo badge-tipo--texto" id="badge-clasificacion">Post (Solo texto)</span>
                 </div>
                 <h2>¿Qué quieres compartir hoy?</h2>
                 <p>Por defecto crearás un Post de texto. Si adjuntas una imagen o video, la plataforma lo clasificará automáticamente.</p>
@@ -51,7 +51,13 @@
 
                     <div class="torneos-form__campo">
                         <label for="pub-juego">Juego</label>
-                        <input type="text" id="pub-juego" name="juego" placeholder="Ej. Valorant, Overwatch 2, Fortnite" required>
+                        <select id="pub-juego" name="juego" required>
+                            <option value="">Selecciona un juego</option>
+                            <option value="Fortnite">Fortnite</option>
+                            <option value="Valorant">Valorant</option>
+                            <option value="Rocket League">Rocket League</option>
+                            <option value="Overwatch">Overwatch</option>
+                        </select>
                     </div>
 
                     <div class="torneos-form__campo">
@@ -73,14 +79,14 @@
                 <!-- Botón para elegir si se adjunta imagen o video (opcional) -->
                 <div class="crear-pub__adjunto">
                     <button type="button" class="tarjeta-torneo__btn-detalle" id="btn-toggle-media">
-                        📎 Agregar imagen o video (opcional)
+                        Agregar imagen o video (opcional)
                     </button>
 
                     <div class="crear-pub__panel-media" id="panel-media" style="display:none;">
                         <p class="registro-ayuda">Elige el tipo de archivo que deseas adjuntar:</p>
                         <div class="crear-pub__botones-media">
-                            <button type="button" class="tarjeta-torneo__btn-detalle" id="btn-elegir-imagen">🖼️ Subir imagen (.jpg, .png, .webp)</button>
-                            <button type="button" class="tarjeta-torneo__btn-detalle" id="btn-elegir-video">🎬 Subir video (.mp4, .webm)</button>
+                            <button type="button" class="tarjeta-torneo__btn-detalle" id="btn-elegir-imagen">Subir imagen (.jpg, .png, .webp)</button>
+                            <button type="button" class="tarjeta-torneo__btn-detalle" id="btn-elegir-video">Subir video (.mp4, .webm)</button>
                         </div>
                         <input type="file" id="input-imagen" accept="image/jpeg,image/png,image/webp" hidden>
                         <input type="file" id="input-video" accept="video/mp4,video/webm" hidden>

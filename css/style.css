@@ -15,7 +15,7 @@
   --espaciado-lg: 24px;
   --espaciado-xl: 32px;
 
-  --altura-header: 98px;
+  --altura-header: 96px;
 
   --tam-icono-nav: 52px;
 
@@ -127,16 +127,17 @@ header.inicio {
 
   h1 {
     display: none;
-    font-size: clamp(1.2rem, 1rem + 1.2vw, 2rem);
+    font-size: clamp(1.1rem, 0.95rem + 0.7vw, 1.5rem);
     font-weight: 700;
-    line-height: 1.25;
+    line-height: 1.15;
   }
 
   h2 {
     display: none;
-    font-size: 1.05rem;
+    font-size: clamp(0.8rem, 0.75rem + 0.25vw, 0.95rem);
     color: var(--color-acento-magenta);
     font-weight: 500;
+    line-height: 1.25;
     margin-top: 2px;
   }
 }
@@ -501,6 +502,7 @@ img.plat-icon {
   justify-content: space-between;
   height: auto;
   gap: var(--espaciado-md);
+  cursor: pointer;
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
 
   &:hover {
@@ -694,7 +696,7 @@ footer {
     grid-template-areas:
       "header  header"
       "sidebar main"
-      "footer  footer";
+      "sidebar footer";
     padding: var(--espaciado-md);
     gap: var(--espaciado-md);
   }
@@ -702,6 +704,7 @@ footer {
   header.inicio {
     position: sticky;
     top: var(--espaciado-md);
+    min-height: var(--altura-header);
     z-index: 100;
     display: flex;
     flex-direction: row;
@@ -752,16 +755,17 @@ footer {
 
   nav.barra-lateral {
     grid-area: sidebar;
-    position: sticky;
+    position: fixed;
     top: calc(var(--espaciado-md) * 2 + var(--altura-header));
-    left: auto;
+    left: var(--espaciado-md);
     right: auto;
-    bottom: auto;
-    height: calc(100vh - var(--altura-header) - (var(--espaciado-md) * 3));
+    bottom: var(--espaciado-md);
+    width: 74px;
+    height: auto;
     display: flex;
     flex-direction: column;
     padding: var(--espaciado-md) var(--espaciado-xs);
-    z-index: 10;
+    z-index: 50;
     background-color: var(--color-fondo-superficie);
     border-color: var(--color-borde);
     border-radius: var(--radio-borde-md);
@@ -894,20 +898,22 @@ footer {
     grid-template-areas:
       "header  header"
       "sidebar main"
-      "footer  footer";
+      "sidebar footer";
     /* Implementación de min() abarcando el 100% del ancho de pantalla disponible */
     width: min(100%, 100vw);
     max-width: 100%;
     margin: 0;
     
-    /* Implementación de max() */
-    padding: max(var(--espaciado-md), 1.5vw);
+    /* Padding superior fijo a --espaciado-md para que el header nunca salte al hacer scroll */
+    padding: var(--espaciado-md) max(var(--espaciado-md), 1.5vw);
     
-    gap: var(--espaciado-lg);
+    row-gap: var(--espaciado-md);
+    column-gap: var(--espaciado-lg);
   }
 
   header.inicio {
     top: var(--espaciado-md);
+    height: var(--altura-header);
     flex-wrap: nowrap;
   }
 
@@ -915,28 +921,37 @@ footer {
     flex: 0 1 auto;
   }
 
+  .inicio .left > div {
+    min-width: 0;
+  }
+
   .inicio .left h1,
   .inicio .left h2 {
-    white-space: normal;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .inicio .left img {
-    width: 130px;
+    width: 120px;
   }
 
   nav.barra-lateral {
-    position: sticky;
+    position: fixed;
     top: calc(var(--espaciado-md) * 2 + var(--altura-header));
-    height: calc(100vh - var(--altura-header) - (var(--espaciado-md) * 3));
+    left: max(var(--espaciado-md), 1.5vw);
+    bottom: var(--espaciado-md);
+    width: 76px;
+    height: auto;
   }
 
   .inicio .right {
     flex: 1 1 auto;
-    max-width: 780px;
+    max-width: 620px;
   }
 
   .inicio__busqueda {
-    flex: 1 1 280px;
+    flex: 1 1 220px;
   }
 
   /* Layout de una columna en Main al quitar el calendario */
@@ -1105,9 +1120,9 @@ footer {
     transition: width 0.3s ease, padding 0.3s ease;
   }
 
-  /* Estado expandido de la barra lateral */
+  /* Estado expandido de la barra lateral fija */
   nav.barra-lateral.menu-abierto {
-    width: 100% !important;
+    width: 165px !important;
     padding: var(--espaciado-md) var(--espaciado-sm) !important;
   }
 
@@ -1231,7 +1246,8 @@ body {
 body:not(.modo-oscuro) .barra-lateral__item img,
 body:not(.modo-oscuro) .meta-item img,
 body:not(.modo-oscuro) .plataformas-iconos img,
-body:not(.modo-oscuro) img.plat-icon {
+body:not(.modo-oscuro) img.plat-icon,
+body:not(.modo-oscuro) .plataforma-con-iconos img {
   filter: brightness(0) saturate(100%) invert(21%) sepia(85%) saturate(3640%) hue-rotate(266deg) brightness(84%) contrast(98%);
 }
 
@@ -1425,12 +1441,30 @@ body.modo-oscuro {
   cursor: pointer;
 }
 
-/* Grid de tarjetas de torneos que abarca todo el ancho disponible */
+/* Grid de tarjetas de torneos con límite máximo de columnas por fila (hasta 5 en escritorio) */
 .torneos-api__grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  grid-template-columns: 1fr;
   gap: var(--espaciado-md);
   width: 100%;
+}
+
+@media screen and (min-width: 600px) {
+  .torneos-api__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media screen and (min-width: 900px) {
+  .torneos-api__grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media screen and (min-width: 1280px) {
+  .torneos-api__grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
 }
 
 .tarjeta-torneo {
@@ -1496,6 +1530,12 @@ body.modo-oscuro {
   color: #ef4444;
 }
 
+.tarjeta-torneo__badge--inscrito {
+  background-color: rgba(34, 197, 94, 0.2);
+  color: #22c55e;
+  border: 1px solid rgba(34, 197, 94, 0.45);
+}
+
 .tarjeta-torneo__titulo {
   margin: 0;
   font-size: 1.1rem;
@@ -1538,6 +1578,16 @@ body.modo-oscuro {
 .tarjeta-torneo__btn-inscribir:disabled {
   opacity: 0.55;
   cursor: not-allowed;
+}
+
+.tarjeta-torneo__btn-inscribir--inscrito {
+  background-color: rgba(34, 197, 94, 0.2);
+  border: 1px solid #22c55e;
+  color: #22c55e;
+}
+
+.tarjeta-torneo__btn-inscribir--inscrito:hover:not(:disabled) {
+  background-color: rgba(34, 197, 94, 0.32);
 }
 
 .tarjeta-torneo__btn-detalle {
@@ -2752,4 +2802,40 @@ main.registro-main {
   color: var(--color-acento-magenta);
   font-weight: 700;
   font-size: 1rem;
+}
+
+
+/* Botón de Me gusta (corazón vacío ♡ sin like, rojo lleno ♥ cuando el usuario dio like) */
+.btn-like {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: all 0.2s ease;
+}
+
+.btn-like.activo {
+  background-color: rgba(239, 68, 68, 0.18);
+  border-color: #ef4444;
+  color: #ef4444;
+}
+
+.btn-like.activo:hover {
+  background-color: rgba(239, 68, 68, 0.28);
+  border-color: #ef4444;
+}
+
+
+/* Iconos SVG de plataformas en tarjetas de torneos, detalles y amigos */
+.plataforma-con-iconos {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.plataforma-con-iconos img {
+  width: 16px;
+  height: 16px;
+  display: inline-block;
+  flex-shrink: 0;
 }
