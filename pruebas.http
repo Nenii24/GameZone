@@ -1,0 +1,35 @@
+@host = http://localhost:8000
+
+### 1. Listar todos los juegos (GET)
+GET {{host}}/api/juegos.php
+
+### 2. Buscar juegos por nombre o género (GET con filtro)
+GET {{host}}/api/juegos.php?buscar=Shooter
+
+### 3. Obtener un juego por ID (GET)
+GET {{host}}/api/juegos.php?id=1
+
+### 4. Crear un juego nuevo (POST)
+POST {{host}}/api/juegos.php
+Content-Type: application/json
+
+{
+  "nombre": "Hollow Knight",
+  "genero": "Metroidvania",
+  "plataforma": "PC / Consolas",
+  "precio": 14.99
+}
+
+### 5. Actualizar un juego existente (PUT)
+PUT {{host}}/api/juegos.php?id=1
+Content-Type: application/json
+
+{
+  "nombre": "Overwatch 2",
+  "genero": "Hero Shooter",
+  "plataforma": "PC / Consolas",
+  "precio": 0
+}
+
+### 6. Eliminar un juego (DELETE)
+DELETE {{host}}/api/juegos.php?id=5
