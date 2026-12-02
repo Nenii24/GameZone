@@ -1,0 +1,48 @@
+# GameZone / UltiHub - configuración para Apache (hosting compartido)
+# En el servidor embebido de PHP (desarrollo local) usa router.php.
+
+DirectoryIndex index.html
+AddDefaultCharset UTF-8
+
+<IfModule mod_autoindex.c>
+    Options -Indexes
+</IfModule>
+
+# Archivos que nunca deben servirse por HTTP
+<IfModule mod_authz_core.c>
+    <FilesMatch "^(\.env.*|\.gitignore|\.gitattributes|\.htaccess)$">
+        Require all denied
+    </FilesMatch>
+
+    <FilesMatch "\.(sql|md|bat|http|log|lock|ini|env)$">
+        Require all denied
+    </FilesMatch>
+
+    <FilesMatch "^(config\.php|config\.example\.php|package\.json|package-lock\.json|composer\.json|composer\.lock)$">
+        Require all denied
+    </FilesMatch>
+</IfModule>
+
+# Compatibilidad con Apache 2.2
+<IfModule !mod_authz_core.c>
+    <FilesMatch "^(\.env.*|\.gitignore|\.gitattributes|\.htaccess)$">
+        Order allow,deny
+        Deny from all
+    </FilesMatch>
+
+    <FilesMatch "\.(sql|md|bat|http|log|lock|ini|env)$">
+        Order allow,deny
+        Deny from all
+    </FilesMatch>
+
+    <FilesMatch "^(config\.php|config\.example\.php|package\.json|package-lock\.json|composer\.json|composer\.lock)$">
+        Order allow,deny
+        Deny from all
+    </FilesMatch>
+</IfModule>
+
+# Carpetas internas: backend y scripts de base de datos
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^(backend|database|\.git)(/|$) - [F,L]
+</IfModule>

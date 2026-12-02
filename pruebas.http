@@ -33,3 +33,18 @@ Content-Type: application/json
 
 ### 6. Eliminar un juego (DELETE)
 DELETE {{host}}/api/juegos.php?id=5
+
+### 7. Listar comentarios de una publicación (GET)
+GET {{host}}/api/comentarios.php?id_publicacion=1
+
+### 8. Crear un comentario (POST, requiere sesión iniciada)
+POST {{host}}/api/comentarios.php
+Content-Type: application/json
+
+{
+  "id_publicacion": 1,
+  "contenido": "Comentario de prueba desde pruebas.http"
+}
+
+### 9. Eliminar un comentario propio o de administrador (DELETE, requiere sesión)
+DELETE {{host}}/api/comentarios.php?id=8

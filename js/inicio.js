@@ -4,6 +4,7 @@
  * maneja favoritos en localStorage, likes, filtros y búsqueda en tiempo real.
  */
 import { obtenerTorneos, obtenerClips, darLikeClip, alternarInscripcionTorneo } from './api.js';
+import { crearPanelComentarios } from './comentarios.js';
 import {
     inicializarUIComun,
     requerirSesionUI,
@@ -16,8 +17,8 @@ import {
     guardarFavoritos
 } from './ui.js';
 
-document.addEventListener('DOMContentLoaded', () => {
-    inicializarUIComun();
+document.addEventListener('DOMContentLoaded', async () => {
+    await inicializarUIComun();
 
     const contenedorTorneos = document.getElementById('contenedor-torneos');
     const estadoTorneos = document.getElementById('estado-torneos');
@@ -274,7 +275,7 @@ document.addEventListener('DOMContentLoaded', () => {
             `;
 
             tarjeta.addEventListener('click', (e) => {
-                if (e.target.closest('video, button, a')) return;
+                if (e.target.closest('video, button, a, .comentarios')) return;
                 window.location.href = `pages/detalle.html?tipo=clip&id=${encodeURIComponent(clip.id)}`;
             });
 
@@ -296,6 +297,11 @@ document.addEventListener('DOMContentLoaded', () => {
                     btn.disabled = false;
                 }
             });
+
+            tarjeta.appendChild(crearPanelComentarios({
+                publicacionId: clip.id,
+                cantidadInicial: clip.comentarios_count
+            }));
 
             contenedorClips.appendChild(tarjeta);
         });

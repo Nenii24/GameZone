@@ -1,229 +1,236 @@
 <?php
 
+require_once __DIR__ . '/../../api/db.php';
+
 /*
  * Modelo de Torneos (MVC - Capa de Datos)
- * Actualmente guarda en archivo JSON temporal para trabajar sin MySQL.
- * El compañero de backend solo necesita reemplazar estos métodos por consultas PDO/MySQLi.
+ * Fuente de verdad: MySQL (torneos + torneo_inscripciones).
+ * Las inscripciones usan el procedimiento transaccional sp_inscribir_torneo.
  */
 class TorneoModel {
-    private $archivoJson;
+    private $pdo;
 
     public function __construct() {
-        $this->archivoJson = __DIR__ . '/../data/torneos.json';
-        $this->asegurarDatosIniciales();
+        $this->pdo = conectar();
     }
 
-    // Si el archivo JSON no existe, creamos los torneos iniciales de ejemplo
-    private function asegurarDatosIniciales() {
-        if (!file_exists($this->archivoJson)) {
-            $iniciales = [
-                [
-                    'id' => 1,
-                    'titulo' => 'Overwatch Weekly Tournament',
-                    'juego' => 'Overwatch 2',
-                    'descripcion' => 'Torneo semanal competitivo 5v5 abierto a toda la comunidad de UltiHub. Eliminación directa al mejor de 3 mapas.',
-                    'fecha' => '2026-10-21',
-                    'cupos' => 20,
-                    'plataforma' => 'PC / Consolas',
-                    'premio' => '1,500 monedas + Insignia de Campeón',
-                    'imagen' => 'assets/img/over.jpg'
-                ],
-                [
-                    'id' => 2,
-                    'titulo' => 'Valorant AC Series 2',
-                    'juego' => 'Valorant',
-                    'descripcion' => 'Serie universitaria de Valorant en formato equipos de 5 jugadores. Mapas oficiales del pool competitivo.',
-                    'fecha' => '2026-10-25',
-                    'cupos' => 16,
-                    'plataforma' => 'PC',
-                    'premio' => 'Tarjetas de regalo + Trofeo digital',
-                    'imagen' => 'assets/img/overwatch-juno.jpeg'
-                ],
-                [
-                    'id' => 3,
-                    'titulo' => 'Fortnite Zero Build Cup',
-                    'juego' => 'Fortnite',
-                    'descripcion' => 'Copa sin construcción en dúos. Tres partidas acumulativas por puntos de eliminación y posición final.',
-                    'fecha' => '2026-10-28',
-                    'cupos' => 100,
-                    'plataforma' => 'Crossplay',
-                    'premio' => '2,800 Pavos por dúo ganador',
-                    'imagen' => 'assets/img/over.jpg'
-                ],
-                [
-                    'id' => 4,
-                    'titulo' => 'LoL Clash Universitario',
-                    'juego' => 'League of Legends',
-                    'descripcion' => 'Torneo de Grieta del Invocador para escuadras universitarias. Fase de grupos y gran final transmitida en vivo.',
-                    'fecha' => '2026-11-02',
-                    'cupos' => 8,
-                    'plataforma' => 'PC',
-                    'premio' => 'Cofres Hextech + Skin épica',
-                    'imagen' => 'assets/img/overwatch-juno.jpeg'
-                ]
-            ];
-            $this->guardarTodos($iniciales);
+    private function sqlBase() {
+        return "SELECT
+                    t.id_torneo,
+                    t.titulo,
+                    t.descripcion,
+                    t.fecha,
+                    t.cupos,
+                    t.plataforma,
+                    t.premio,
+                    t.imagen_url,
+                    t.estado,
+                    j.nombre AS juego,
+                    (SELECT COUNT(*)
+                       FROM torneo_inscripciones i
+                      WHERE i.id_torneo = t.id_torneo
+                        AND i.estado = 'INSCRITO') AS inscritos_count,
+                    (SELECT GROUP_CONCAT(i.id_usuario)
+                       FROM torneo_inscripciones i
+                      WHERE i.id_torneo = t.id_torneo
+                        AND i.estado = 'INSCRITO') AS inscritos
+                FROM torneos t
+                INNER JOIN juegos j ON j.id_juego = t.id_juego";
+    }
+
+    private function mapear($fila, $idUsuarioActual = null) {
+        $inscritos = [];
+        if (!empty($fila['inscritos'])) {
+            $inscritos = array_values(array_map('intval', explode(',', $fila['inscritos'])));
         }
+
+        return [
+            'id'               => (int) $fila['id_torneo'],
+            'titulo'           => $fila['titulo'],
+            'juego'            => $fila['juego'],
+            'descripcion'      => $fila['descripcion'],
+            'fecha'            => substr($fila['fecha'], 0, 10),
+            'cupos'            => (int) $fila['cupos'],
+            'plataforma'       => $fila['plataforma'],
+            'premio'           => $fila['premio'],
+            'imagen'           => $fila['imagen_url'] ?: 'assets/img/over.jpg',
+            'imagen_url'       => $fila['imagen_url'] ?? '',
+            'estado'           => $fila['estado'],
+            'inscritos'        => $inscritos,
+            'inscritos_count'  => (int) $fila['inscritos_count'],
+            'usuario_inscrito' => $idUsuarioActual !== null
+                && in_array((int) $idUsuarioActual, $inscritos, true),
+        ];
     }
 
-    private function guardarTodos($torneos) {
-        return file_put_contents(
-            $this->archivoJson,
-            json_encode(array_values($torneos), JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT),
-            LOCK_EX
-        ) !== false;
-    }
-
-    private function formatearTorneo($torneo, $idUsuarioActual = null) {
-        $inscritos = array_values(array_map('intval', $torneo['inscritos'] ?? []));
-        $torneo['inscritos'] = $inscritos;
-        $torneo['inscritos_count'] = count($inscritos);
-        $torneo['usuario_inscrito'] = $idUsuarioActual !== null && in_array((int)$idUsuarioActual, $inscritos, true);
-        return $torneo;
+    private function idJuegoPorNombre($nombre) {
+        $stmt = $this->pdo->prepare(
+            'SELECT id_juego FROM juegos WHERE LOWER(nombre) = LOWER(:nombre) AND activo = TRUE LIMIT 1'
+        );
+        $stmt->execute([':nombre' => trim((string) $nombre)]);
+        $id = $stmt->fetchColumn();
+        return $id !== false ? (int) $id : null;
     }
 
     public function obtenerTodos($idUsuarioActual = null) {
-        $contenido = file_get_contents($this->archivoJson);
-        $datos = json_decode($contenido, true);
-        if (!is_array($datos)) {
-            return [];
-        }
-        return array_map(function ($torneo) use ($idUsuarioActual) {
-            return $this->formatearTorneo($torneo, $idUsuarioActual);
-        }, $datos);
+        $stmt = $this->pdo->query($this->sqlBase() . ' ORDER BY t.fecha ASC, t.id_torneo ASC');
+        return array_map(function ($fila) use ($idUsuarioActual) {
+            return $this->mapear($fila, $idUsuarioActual);
+        }, $stmt->fetchAll());
     }
 
     public function obtenerPorId($id, $idUsuarioActual = null) {
-        foreach ($this->obtenerTodos($idUsuarioActual) as $torneo) {
-            if ((int)$torneo['id'] === (int)$id) {
-                return $torneo;
-            }
-        }
-        return null;
+        $stmt = $this->pdo->prepare($this->sqlBase() . ' WHERE t.id_torneo = :id LIMIT 1');
+        $stmt->execute([':id' => (int) $id]);
+        $fila = $stmt->fetch();
+        return $fila ? $this->mapear($fila, $idUsuarioActual) : null;
     }
 
     public function crear($datos) {
-        $contenido = file_get_contents($this->archivoJson);
-        $torneos = json_decode($contenido, true);
-        if (!is_array($torneos)) {
-            $torneos = [];
+        $idJuego = $this->idJuegoPorNombre($datos['juego'] ?? '');
+        if ($idJuego === null) {
+            throw new RuntimeException('Juego no permitido.');
         }
 
-        $ultimoId = 0;
-        foreach ($torneos as $torneo) {
-            if ((int)$torneo['id'] > $ultimoId) {
-                $ultimoId = (int)$torneo['id'];
-            }
-        }
+        $stmt = $this->pdo->prepare(
+            'INSERT INTO torneos
+                (titulo, id_juego, descripcion, fecha, cupos, plataforma, premio,
+                 imagen_url, estado, creado_por)
+             VALUES
+                (:titulo, :id_juego, :descripcion, :fecha, :cupos, :plataforma, :premio,
+                 :imagen_url, :estado, :creado_por)'
+        );
 
-        $nuevo = [
-            'id' => $ultimoId + 1,
-            'titulo' => $datos['titulo'],
-            'juego' => $datos['juego'],
-            'descripcion' => $datos['descripcion'] ?? 'Torneo oficial organizado en UltiHub.',
-            'fecha' => $datos['fecha'],
-            'cupos' => (int)$datos['cupos'],
-            'plataforma' => $datos['plataforma'],
-            'premio' => $datos['premio'] ?? 'Por definir',
-            'imagen' => $datos['imagen'] ?? 'assets/img/over.jpg',
-            'inscritos' => []
-        ];
+        $stmt->execute([
+            ':titulo'      => $datos['titulo'],
+            ':id_juego'    => $idJuego,
+            ':descripcion' => $datos['descripcion'] ?? 'Torneo oficial organizado en UltiHub.',
+            ':fecha'       => $datos['fecha'],
+            ':cupos'       => (int) $datos['cupos'],
+            ':plataforma'  => $datos['plataforma'],
+            ':premio'      => $datos['premio'] ?? 'Por definir',
+            ':imagen_url'  => !empty($datos['imagen']) ? $datos['imagen'] : null,
+            ':estado'      => 'ABIERTO',
+            ':creado_por'  => $datos['creado_por'] ?? null,
+        ]);
 
-        $torneos[] = $nuevo;
-        return $this->guardarTodos($torneos) ? $this->formatearTorneo($nuevo) : null;
+        return $this->obtenerPorId((int) $this->pdo->lastInsertId());
     }
 
     public function actualizar($id, $datos) {
-        $contenido = file_get_contents($this->archivoJson);
-        $torneos = json_decode($contenido, true);
-        if (!is_array($torneos)) {
-            return null;
-        }
-        $actualizado = null;
-
-        foreach ($torneos as &$torneo) {
-            if ((int)$torneo['id'] === (int)$id) {
-                $torneo['titulo'] = $datos['titulo'];
-                $torneo['juego'] = $datos['juego'];
-                $torneo['descripcion'] = $datos['descripcion'] ?? $torneo['descripcion'];
-                $torneo['fecha'] = $datos['fecha'];
-                $torneo['cupos'] = (int)$datos['cupos'];
-                $torneo['plataforma'] = $datos['plataforma'];
-                $torneo['premio'] = $datos['premio'] ?? $torneo['premio'];
-                $torneo['inscritos'] = array_values(array_map('intval', $torneo['inscritos'] ?? []));
-                if (!empty($datos['imagen'])) {
-                    $torneo['imagen'] = $datos['imagen'];
-                }
-                $actualizado = $this->formatearTorneo($torneo);
-                break;
-            }
-        }
-
-        if ($actualizado === null) {
+        $actual = $this->obtenerPorId($id);
+        if (!$actual) {
             return null;
         }
 
-        return $this->guardarTodos($torneos) ? $actualizado : false;
+        $idJuego = $this->idJuegoPorNombre($datos['juego'] ?? $actual['juego']);
+        if ($idJuego === null) {
+            throw new RuntimeException('Juego no permitido.');
+        }
+
+        $imagen = !empty($datos['imagen']) ? $datos['imagen'] : ($actual['imagen_url'] ?: null);
+
+        $estado = $actual['estado'];
+        if (!in_array($estado, ['FINALIZADO', 'CANCELADO'], true)) {
+            $estado = $actual['inscritos_count'] >= (int) $datos['cupos'] ? 'LLENO' : 'ABIERTO';
+        }
+
+        $stmt = $this->pdo->prepare(
+            'UPDATE torneos
+                SET titulo = :titulo,
+                    id_juego = :id_juego,
+                    descripcion = :descripcion,
+                    fecha = :fecha,
+                    cupos = :cupos,
+                    plataforma = :plataforma,
+                    premio = :premio,
+                    imagen_url = :imagen_url,
+                    estado = :estado
+              WHERE id_torneo = :id'
+        );
+
+        $stmt->execute([
+            ':titulo'      => $datos['titulo'],
+            ':id_juego'    => $idJuego,
+            ':descripcion' => $datos['descripcion'] ?? $actual['descripcion'],
+            ':fecha'       => $datos['fecha'],
+            ':cupos'       => (int) $datos['cupos'],
+            ':plataforma'  => $datos['plataforma'],
+            ':premio'      => $datos['premio'] ?? $actual['premio'],
+            ':imagen_url'  => $imagen,
+            ':estado'      => $estado,
+            ':id'          => (int) $id,
+        ]);
+
+        return $this->obtenerPorId($id);
     }
 
     public function alternarInscripcion($idTorneo, $idUsuario) {
-        $contenido = file_get_contents($this->archivoJson);
-        $torneos = json_decode($contenido, true);
-        if (!is_array($torneos)) {
+        $torneo = $this->obtenerPorId($idTorneo, $idUsuario);
+        if (!$torneo) {
             return null;
         }
 
-        $idUsuario = (int)$idUsuario;
-        $resultado = null;
+        // Si ya estaba inscrito, se cancela la inscripción (segunda tabla: torneos)
+        if ($torneo['usuario_inscrito']) {
+            $this->pdo->beginTransaction();
+            try {
+                $stmt = $this->pdo->prepare(
+                    "UPDATE torneo_inscripciones
+                        SET estado = 'CANCELADO'
+                      WHERE id_torneo = :torneo AND id_usuario = :usuario"
+                );
+                $stmt->execute([':torneo' => (int) $idTorneo, ':usuario' => (int) $idUsuario]);
 
-        foreach ($torneos as &$torneo) {
-            if ((int)$torneo['id'] === (int)$idTorneo) {
-                $inscritos = array_values(array_map('intval', $torneo['inscritos'] ?? []));
-
-                if (in_array($idUsuario, $inscritos, true)) {
-                    $torneo['inscritos'] = array_values(array_filter($inscritos, function ($uid) use ($idUsuario) {
-                        return $uid !== $idUsuario;
-                    }));
-                    $accion = 'cancelado';
-                } else {
-                    if (count($inscritos) >= (int)$torneo['cupos']) {
-                        return 'lleno';
-                    }
-                    $inscritos[] = $idUsuario;
-                    $torneo['inscritos'] = $inscritos;
-                    $accion = 'inscrito';
+                if ($torneo['estado'] === 'LLENO') {
+                    $stmt = $this->pdo->prepare(
+                        "UPDATE torneos SET estado = 'ABIERTO' WHERE id_torneo = :torneo"
+                    );
+                    $stmt->execute([':torneo' => (int) $idTorneo]);
                 }
 
-                $resultado = [
-                    'accion' => $accion,
-                    'torneo' => $this->formatearTorneo($torneo, $idUsuario)
-                ];
-                break;
+                $this->pdo->commit();
+            } catch (Throwable $e) {
+                $this->pdo->rollBack();
+                throw $e;
             }
+
+            return [
+                'accion' => 'cancelado',
+                'torneo' => $this->obtenerPorId($idTorneo, $idUsuario),
+            ];
         }
 
-        if ($resultado === null) {
-            return null;
+        if ($torneo['estado'] !== 'ABIERTO' || $torneo['inscritos_count'] >= $torneo['cupos']) {
+            return 'lleno';
         }
 
-        return $this->guardarTodos($torneos) ? $resultado : false;
+        try {
+            $stmt = $this->pdo->prepare('CALL sp_inscribir_torneo(?, ?, @p_mensaje)');
+            $stmt->execute([(int) $idTorneo, (int) $idUsuario]);
+            $stmt->closeCursor();
+        } catch (PDOException $e) {
+            if ($e->getCode() === '45000') {
+                return 'lleno';
+            }
+            throw $e;
+        }
+
+        return [
+            'accion' => 'inscrito',
+            'torneo' => $this->obtenerPorId($idTorneo, $idUsuario),
+        ];
     }
 
     public function eliminar($id) {
-        $torneos = $this->obtenerTodos();
-        $eliminado = null;
-        $filtrados = array_filter($torneos, function ($torneo) use ($id, &$eliminado) {
-            if ((int)$torneo['id'] === (int)$id) {
-                $eliminado = $torneo;
-                return false;
-            }
-            return true;
-        });
-
-        if ($eliminado === null) {
+        $eliminado = $this->obtenerPorId($id);
+        if (!$eliminado) {
             return null;
         }
 
-        return $this->guardarTodos($filtrados) ? $eliminado : false;
+        $stmt = $this->pdo->prepare('DELETE FROM torneos WHERE id_torneo = :id');
+        $stmt->execute([':id' => (int) $id]);
+
+        return $stmt->rowCount() > 0 ? $eliminado : null;
     }
 }

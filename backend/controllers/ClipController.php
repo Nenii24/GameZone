@@ -222,7 +222,7 @@ class ClipController {
         }
         $juegoValido = validarJuegoPermitido($juego);
         if ($juegoValido === null) {
-            $errores[] = 'Juego no permitido. Solo se aceptan: Fortnite, Valorant, Rocket League y Overwatch.';
+            $errores[] = 'Juego no permitido. Elige uno del catálogo: ' . implode(', ', obtenerJuegosPermitidos()) . '.';
         }
 
         if (!empty($errores)) {
@@ -233,18 +233,22 @@ class ClipController {
         $media = $this->procesarArchivoMultimedia();
         $categoriaFinal = $categoria !== '' ? $categoria : ($media['tipo'] === 'clip' ? 'Clips' : 'Comunidad');
 
-        $creado = $this->modelo->crear([
-            'titulo' => $titulo,
-            'descripcion' => $descripcion,
-            'juego' => $juegoValido,
-            'categoria' => $categoriaFinal,
-            'tipo' => $media['tipo'],
-            'tiene_imagen' => $media['tiene_imagen'],
-            'autor' => $autor,
-            'autor_id' => $usuarioSesion['id'] ?? null,
-            'video_url' => $media['video_url'],
-            'imagen_url' => $media['imagen_url']
-        ]);
+        try {
+            $creado = $this->modelo->crear([
+                'titulo' => $titulo,
+                'descripcion' => $descripcion,
+                'juego' => $juegoValido,
+                'categoria' => $categoriaFinal,
+                'tipo' => $media['tipo'],
+                'tiene_imagen' => $media['tiene_imagen'],
+                'autor' => $autor,
+                'autor_id' => $usuarioSesion['id'] ?? null,
+                'video_url' => $media['video_url'],
+                'imagen_url' => $media['imagen_url']
+            ]);
+        } catch (RuntimeException $e) {
+            responder(['error' => $e->getMessage()], 422);
+        }
 
         if (!$creado) {
             responder(['error' => 'No se pudo guardar la publicación en el servidor.'], 500);

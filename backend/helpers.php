@@ -29,12 +29,28 @@ function longitudTexto($texto) {
     return function_exists('mb_strlen') ? mb_strlen($texto, 'UTF-8') : strlen($texto);
 }
 
-// Lista oficial de juegos permitidos en UltiHub
+// Catálogo oficial de juegos: ahora vive en MySQL (tabla juegos), no en el JSON.
 function obtenerJuegosPermitidos() {
-    return ['Fortnite', 'Valorant', 'Rocket League', 'Overwatch'];
+    static $juegos = null;
+    if ($juegos !== null) {
+        return $juegos;
+    }
+
+    try {
+        require_once __DIR__ . '/../api/db.php';
+        $pdo = conectar();
+        $juegos = $pdo->query(
+            'SELECT nombre FROM juegos WHERE activo = TRUE ORDER BY nombre'
+        )->fetchAll(PDO::FETCH_COLUMN);
+    } catch (Throwable $e) {
+        error_log('No se pudo leer el catálogo de juegos: ' . $e->getMessage());
+        $juegos = ['Fortnite', 'League of Legends', 'Overwatch', 'Rocket League', 'Valorant'];
+    }
+
+    return $juegos;
 }
 
-// Valida que el juego pertenezca a la lista permitida y devuelve su nombre normalizado o null
+// Valida que el juego exista en el catálogo y devuelve su nombre canónico o null
 function validarJuegoPermitido($juego) {
     $limpio = trim((string)$juego);
     foreach (obtenerJuegosPermitidos() as $permitido) {

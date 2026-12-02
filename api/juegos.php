@@ -14,6 +14,35 @@ function formatearJuego(array $juego): array
 }
 
 /**
+ * Convierte el nombre del juego en un slug único para la columna slug.
+ */
+function generarSlugJuego(PDO $pdo, string $nombre): string
+{
+    $slug = strtolower($nombre);
+    $slug = strtr($slug, [
+        'á' => 'a', 'é' => 'e', 'í' => 'i', 'ó' => 'o', 'ú' => 'u',
+        'ü' => 'u', 'ñ' => 'n',
+    ]);
+    $slug = preg_replace('/[^a-z0-9]+/', '-', $slug);
+    $slug = trim((string) $slug, '-');
+    if ($slug === '') {
+        $slug = 'juego';
+    }
+
+    $base = $slug;
+    $intento = 1;
+    $stmt = $pdo->prepare('SELECT COUNT(*) FROM juegos WHERE slug = :slug');
+    while (true) {
+        $stmt->execute([':slug' => $slug]);
+        if ((int) $stmt->fetchColumn() === 0) {
+            return $slug;
+        }
+        $intento++;
+        $slug = $base . '-' . $intento;
+    }
+}
+
+/**
  * Valida los datos de entrada para crear o actualizar un juego.
  * Devuelve [datosLimpios, errores].
  */
@@ -72,7 +101,7 @@ try {
                 }
 
                 $stmt = $pdo->prepare(
-                    'SELECT id, nombre, genero, plataforma, precio, creado_en FROM juegos WHERE id = :id'
+                    'SELECT id_juego AS id, nombre, genero, plataforma, precio, creado_en FROM juegos WHERE id_juego = :id'
                 );
                 $stmt->execute([':id' => $id]);
                 $juego = $stmt->fetch();
@@ -88,10 +117,10 @@ try {
             $buscar = trim((string) ($_GET['buscar'] ?? ''));
             if ($buscar !== '') {
                 $stmt = $pdo->prepare(
-                    'SELECT id, nombre, genero, plataforma, precio, creado_en
+                    'SELECT id_juego AS id, nombre, genero, plataforma, precio, creado_en
                      FROM juegos
                      WHERE nombre LIKE :buscar_nombre OR genero LIKE :buscar_genero
-                     ORDER BY id'
+                     ORDER BY id_juego'
                 );
                 $termino = '%' . $buscar . '%';
                 $stmt->execute([
@@ -101,7 +130,7 @@ try {
             } else {
                 // GET /api/juegos.php -> listar todos los juegos
                 $stmt = $pdo->query(
-                    'SELECT id, nombre, genero, plataforma, precio, creado_en FROM juegos ORDER BY id'
+                    'SELECT id_juego AS id, nombre, genero, plataforma, precio, creado_en FROM juegos ORDER BY id_juego'
                 );
             }
 
@@ -115,20 +144,30 @@ try {
                 responder(['error' => 'Datos inválidos.', 'detalles' => $errores], 422);
             }
 
-            $stmt = $pdo->prepare(
-                'INSERT INTO juegos (nombre, genero, plataforma, precio)
-                 VALUES (:nombre, :genero, :plataforma, :precio)'
-            );
-            $stmt->execute([
-                ':nombre'     => $datos['nombre'],
-                ':genero'     => $datos['genero'],
-                ':plataforma' => $datos['plataforma'],
-                ':precio'     => $datos['precio'],
-            ]);
+            $slug = generarSlugJuego($pdo, $datos['nombre']);
+
+            try {
+                $stmt = $pdo->prepare(
+                    'INSERT INTO juegos (nombre, slug, genero, plataforma, precio)
+                     VALUES (:nombre, :slug, :genero, :plataforma, :precio)'
+                );
+                $stmt->execute([
+                    ':nombre'     => $datos['nombre'],
+                    ':slug'       => $slug,
+                    ':genero'     => $datos['genero'],
+                    ':plataforma' => $datos['plataforma'],
+                    ':precio'     => $datos['precio'],
+                ]);
+            } catch (PDOException $e) {
+                if ($e->getCode() === '23000') {
+                    responder(['error' => 'Ya existe un juego con ese nombre.'], 409);
+                }
+                throw $e;
+            }
 
             $nuevoId = (int) $pdo->lastInsertId();
             $stmt = $pdo->prepare(
-                'SELECT id, nombre, genero, plataforma, precio, creado_en FROM juegos WHERE id = :id'
+                'SELECT id_juego AS id, nombre, genero, plataforma, precio, creado_en FROM juegos WHERE id_juego = :id'
             );
             $stmt->execute([':id' => $nuevoId]);
             $creado = $stmt->fetch();
@@ -143,7 +182,7 @@ try {
             }
 
             // Verificamos existencia explícitamente porque rowCount() puede devolver 0 si no hubo cambios
-            $stmtExiste = $pdo->prepare('SELECT id FROM juegos WHERE id = :id');
+            $stmtExiste = $pdo->prepare('SELECT id_juego FROM juegos WHERE id_juego = :id');
             $stmtExiste->execute([':id' => $id]);
             if (!$stmtExiste->fetch()) {
                 responder(['error' => 'Juego no encontrado.'], 404);
@@ -157,18 +196,25 @@ try {
             $stmt = $pdo->prepare(
                 'UPDATE juegos
                  SET nombre = :nombre, genero = :genero, plataforma = :plataforma, precio = :precio
-                 WHERE id = :id'
+                 WHERE id_juego = :id'
             );
-            $stmt->execute([
-                ':nombre'     => $datos['nombre'],
-                ':genero'     => $datos['genero'],
-                ':plataforma' => $datos['plataforma'],
-                ':precio'     => $datos['precio'],
-                ':id'         => $id,
-            ]);
+            try {
+                $stmt->execute([
+                    ':nombre'     => $datos['nombre'],
+                    ':genero'     => $datos['genero'],
+                    ':plataforma' => $datos['plataforma'],
+                    ':precio'     => $datos['precio'],
+                    ':id'         => $id,
+                ]);
+            } catch (PDOException $e) {
+                if ($e->getCode() === '23000') {
+                    responder(['error' => 'Ya existe un juego con ese nombre.'], 409);
+                }
+                throw $e;
+            }
 
             $stmtActualizado = $pdo->prepare(
-                'SELECT id, nombre, genero, plataforma, precio, creado_en FROM juegos WHERE id = :id'
+                'SELECT id_juego AS id, nombre, genero, plataforma, precio, creado_en FROM juegos WHERE id_juego = :id'
             );
             $stmtActualizado->execute([':id' => $id]);
             $actualizado = $stmtActualizado->fetch();
@@ -183,7 +229,7 @@ try {
             }
 
             try {
-                $stmt = $pdo->prepare('DELETE FROM juegos WHERE id = :id');
+                $stmt = $pdo->prepare('DELETE FROM juegos WHERE id_juego = :id');
                 $stmt->execute([':id' => $id]);
             } catch (PDOException $e) {
                 if ($e->getCode() === '23000') {

@@ -16,7 +16,8 @@ function conectar(): PDO
     }
 
     $config = require $configPath;
-    $dsn = "mysql:host={$config['host']};dbname={$config['db']};charset=utf8mb4";
+    $puerto = isset($config['port']) ? (int) $config['port'] : 3306;
+    $dsn = "mysql:host={$config['host']};port={$puerto};dbname={$config['db']};charset=utf8mb4";
 
     $pdo = new PDO($dsn, $config['user'], $config['pass'], [
         PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,

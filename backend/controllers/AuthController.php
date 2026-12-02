@@ -113,21 +113,29 @@ class AuthController {
             responder(['error' => 'Ya existe una cuenta registrada con ese correo.'], 409);
         }
 
-        $nuevo = $this->modelo->crear([
-            'nombre' => $nombre,
-            'apellido' => $apellido,
-            'edad' => $edad,
-            'nacionalidad' => $nacionalidad,
-            'sexo' => $sexo,
-            'gamertag' => $gamertag,
-            'correo' => $correo,
-            'password' => $password,
-            'plataforma' => $plataforma,
-            'generos' => $generos
-        ]);
+        if ($this->modelo->obtenerPorGamertag($gamertag)) {
+            responder(['error' => 'Ya existe una cuenta registrada con ese Gamertag.'], 409);
+        }
+
+        try {
+            $nuevo = $this->modelo->crear([
+                'nombre' => $nombre,
+                'apellido' => $apellido,
+                'edad' => $edad,
+                'nacionalidad' => $nacionalidad,
+                'sexo' => $sexo,
+                'gamertag' => $gamertag,
+                'correo' => $correo,
+                'password' => $password,
+                'plataforma' => $plataforma,
+                'generos' => $generos
+            ]);
+        } catch (RuntimeException $e) {
+            responder(['error' => 'Datos inválidos: ' . $e->getMessage()], 422);
+        }
 
         if (!$nuevo) {
-            responder(['error' => 'No se pudo registrar la cuenta en el servidor.'], 500);
+            responder(['error' => 'No se pudo registrar la cuenta: revisa que el correo y el Gamertag no estén repetidos.'], 409);
         }
 
         $_SESSION['usuario'] = $nuevo;
@@ -233,9 +241,14 @@ class AuthController {
             $datosActualizar['avatar_url'] = $rutaAvatar;
         }
 
-        $actualizado = $this->modelo->actualizarPerfil($sesion['id'], $datosActualizar);
+        try {
+            $actualizado = $this->modelo->actualizarPerfil($sesion['id'], $datosActualizar);
+        } catch (RuntimeException $e) {
+            responder(['error' => 'Datos inválidos: ' . $e->getMessage()], 422);
+        }
+
         if (!$actualizado) {
-            responder(['error' => 'No se pudieron guardar los cambios del perfil.'], 500);
+            responder(['error' => 'No se pudieron guardar los cambios: el Gamertag ya está en uso o la plataforma no es válida.'], 409);
         }
 
         // Actualizamos la sesión activa inmediatamente para reflejar el nuevo gamertag y avatar

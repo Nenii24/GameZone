@@ -1,301 +1,263 @@
 <?php
 
+require_once __DIR__ . '/../../api/db.php';
+
 /*
  * Modelo de Clips y Publicaciones (MVC - Capa de Datos)
- * Almacena tanto Clips (con video) como Posts (solo texto o con imagen).
- * Clasificación automática mediante los campos: tipo ('clip' | 'post') y tiene_imagen (bool).
+ * Fuente de verdad: MySQL (tablas publicaciones, juegos, categorias, publicacion_likes).
+ * Los archivos backend/data/*.json quedan solo como respaldo histórico.
  */
 class ClipModel {
-    private $archivoJson;
+    private $pdo;
 
     public function __construct() {
-        $this->archivoJson = __DIR__ . '/../data/clips.json';
-        $this->asegurarDatosIniciales();
+        $this->pdo = conectar();
     }
 
-    private function asegurarDatosIniciales() {
-        if (!file_exists($this->archivoJson)) {
-            $iniciales = [
-                [
-                    'id' => 1,
-                    'titulo' => 'Valorant - Bring It All (Music Video)',
-                    'descripcion' => 'Clip musical oficial de Valorant con jugadas y cinemáticas de agentes.',
-                    'juego' => 'Valorant',
-                    'categoria' => 'Clips',
-                    'tipo' => 'clip',
-                    'tiene_imagen' => false,
-                    'autor' => 'Player#0001',
-                    'video_url' => 'uploads/videos/valorant-bring-it-all.mp4',
-                    'imagen_url' => '',
-                    'vistas' => 1520,
-                    'likes' => 340,
-                    'fecha_creacion' => '2026-10-18'
-                ],
-                [
-                    'id' => 2,
-                    'titulo' => 'Overwatch 2 x LE SSERAFIM - Perfect Night',
-                    'descripcion' => 'Cinemática especial de Overwatch 2 con LE SSERAFIM.',
-                    'juego' => 'Overwatch 2',
-                    'categoria' => 'Esports',
-                    'tipo' => 'clip',
-                    'tiene_imagen' => false,
-                    'autor' => 'Valkyrie#102',
-                    'video_url' => 'uploads/videos/overwatch-le-sserafim.mp4',
-                    'imagen_url' => '',
-                    'vistas' => 2810,
-                    'likes' => 612,
-                    'fecha_creacion' => '2026-10-19'
-                ],
-                [
-                    'id' => 3,
-                    'titulo' => 'Fortnite - BIRDBRAIN (Kasane Teto)',
-                    'descripcion' => 'Video musical de Fortnite protagonizado por Kasane Teto.',
-                    'juego' => 'Fortnite',
-                    'categoria' => 'Destacados',
-                    'tipo' => 'clip',
-                    'tiene_imagen' => false,
-                    'autor' => 'ProGamer#77',
-                    'video_url' => 'uploads/videos/fortnite-birdbrain-teto.mp4',
-                    'imagen_url' => '',
-                    'vistas' => 950,
-                    'likes' => 216,
-                    'fecha_creacion' => '2026-10-20'
-                ],
-                [
-                    'id' => 4,
-                    'titulo' => '¿Quién se arma escuadra para el torneo semanal?',
-                    'descripcion' => 'Ando buscando 2 personas de soporte o tanque para practicar hoy a las 8 PM en Overwatch 2. Dejen su gamertag en Amigos.',
-                    'juego' => 'Overwatch 2',
-                    'categoria' => 'Comunidad',
-                    'tipo' => 'post',
-                    'tiene_imagen' => false,
-                    'autor' => 'Player#0001',
-                    'video_url' => '',
-                    'imagen_url' => '',
-                    'vistas' => 142,
-                    'likes' => 28,
-                    'fecha_creacion' => '2026-10-21'
-                ],
-                [
-                    'id' => 5,
-                    'titulo' => 'Mi nueva skin favorita de Juno',
-                    'descripcion' => 'Les comparto esta captura de la temporada actual, quedó increíble el diseño en el mapa nuevo.',
-                    'juego' => 'Overwatch 2',
-                    'categoria' => 'Destacados',
-                    'tipo' => 'post',
-                    'tiene_imagen' => true,
-                    'autor' => 'Valkyrie#102',
-                    'video_url' => '',
-                    'imagen_url' => 'assets/img/overwatch-juno.jpeg',
-                    'vistas' => 410,
-                    'likes' => 89,
-                    'fecha_creacion' => '2026-10-22'
-                ]
-            ];
-            $this->guardarTodos($iniciales);
-        }
+    private function sqlBase() {
+        return "SELECT
+                    p.id_publicacion,
+                    p.id_usuario,
+                    p.titulo,
+                    p.descripcion,
+                    p.tipo,
+                    p.video_url,
+                    p.imagen_url,
+                    p.vistas,
+                    p.likes_count,
+                    p.fecha_creacion,
+                    j.nombre AS juego,
+                    c.nombre AS categoria,
+                    u.gamertag AS autor,
+                    (SELECT GROUP_CONCAT(l.id_usuario)
+                       FROM publicacion_likes l
+                      WHERE l.id_publicacion = p.id_publicacion) AS likes_usuarios,
+                    (SELECT COUNT(*)
+                       FROM comentarios c
+                      WHERE c.id_publicacion = p.id_publicacion
+                        AND c.activo = TRUE) AS comentarios_count
+                FROM publicaciones p
+                INNER JOIN juegos j     ON j.id_juego = p.id_juego
+                INNER JOIN categorias c ON c.id_categoria = p.id_categoria
+                LEFT JOIN usuarios u    ON u.id_usuario = p.id_usuario
+                WHERE p.activo = TRUE";
     }
 
-    // Normaliza registros antiguos que no tenían tipo/tiene_imagen/imagen_url/likes_usuarios
-    private function normalizar($item, $idUsuarioActual = null) {
-        $videoUrl = $item['video_url'] ?? '';
-        $imagenUrl = $item['imagen_url'] ?? '';
-        $likesUsuarios = array_values(array_map('intval', $item['likes_usuarios'] ?? []));
+    private function mapear($fila, $idUsuarioActual = null) {
+        $likesUsuarios = [];
+        if (!empty($fila['likes_usuarios'])) {
+            $likesUsuarios = array_values(array_map('intval', explode(',', $fila['likes_usuarios'])));
+        }
 
-        if (!isset($item['tipo'])) {
-            $item['tipo'] = $videoUrl !== '' ? 'clip' : 'post';
-        }
-        if (!isset($item['tiene_imagen'])) {
-            $item['tiene_imagen'] = $imagenUrl !== '';
-        }
-        if (!isset($item['imagen_url'])) {
-            $item['imagen_url'] = $imagenUrl;
-        }
-        if (!isset($item['video_url'])) {
-            $item['video_url'] = $videoUrl;
-        }
-        $item['likes_usuarios'] = $likesUsuarios;
-        $item['usuario_dio_like'] = $idUsuarioActual !== null && in_array((int)$idUsuarioActual, $likesUsuarios, true);
-        return $item;
+        $autorId = $fila['id_usuario'] !== null ? (int) $fila['id_usuario'] : null;
+
+        return [
+            'id'              => (int) $fila['id_publicacion'],
+            'titulo'          => $fila['titulo'],
+            'descripcion'     => $fila['descripcion'],
+            'juego'           => $fila['juego'],
+            'categoria'       => $fila['categoria'],
+            'tipo'            => strtolower($fila['tipo']),
+            'tiene_imagen'    => !empty($fila['imagen_url']),
+            'autor'           => $fila['autor'] ?? '',
+            'autor_id'        => $autorId,
+            'video_url'       => $fila['video_url'] ?? '',
+            'imagen_url'      => $fila['imagen_url'] ?? '',
+            'vistas'          => (int) $fila['vistas'],
+            'likes'           => (int) $fila['likes_count'],
+            'likes_usuarios'  => $likesUsuarios,
+            'comentarios_count' => (int) $fila['comentarios_count'],
+            'usuario_dio_like'=> $idUsuarioActual !== null
+                && in_array((int) $idUsuarioActual, $likesUsuarios, true),
+            'fecha_creacion'  => substr($fila['fecha_creacion'], 0, 10),
+        ];
     }
 
-    private function guardarTodos($clips) {
-        return file_put_contents(
-            $this->archivoJson,
-            json_encode(array_values($clips), JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT),
-            LOCK_EX
-        ) !== false;
+    private function idJuegoPorNombre($nombre) {
+        $stmt = $this->pdo->prepare(
+            'SELECT id_juego FROM juegos WHERE LOWER(nombre) = LOWER(:nombre) AND activo = TRUE LIMIT 1'
+        );
+        $stmt->execute([':nombre' => trim((string) $nombre)]);
+        $id = $stmt->fetchColumn();
+        return $id !== false ? (int) $id : null;
+    }
+
+    private function idCategoriaPorNombre($nombre) {
+        $stmt = $this->pdo->prepare(
+            'SELECT id_categoria FROM categorias WHERE LOWER(nombre) = LOWER(:nombre) LIMIT 1'
+        );
+        $stmt->execute([':nombre' => trim((string) $nombre)]);
+        $id = $stmt->fetchColumn();
+        if ($id !== false) {
+            return (int) $id;
+        }
+
+        $respaldo = $this->pdo->query(
+            "SELECT id_categoria FROM categorias WHERE nombre = 'Comunidad' LIMIT 1"
+        )->fetchColumn();
+
+        return $respaldo !== false ? (int) $respaldo : 4;
     }
 
     public function obtenerTodos($categoria = '', $tipo = '', $conImagen = '', $idUsuarioActual = null) {
-        $contenido = file_get_contents($this->archivoJson);
-        $datos = json_decode($contenido, true);
-        $clips = is_array($datos)
-            ? array_map(function ($item) use ($idUsuarioActual) {
-                return $this->normalizar($item, $idUsuarioActual);
-            }, $datos)
-            : [];
+        $sql = $this->sqlBase();
+        $parametros = [];
 
         if ($categoria !== '' && strtolower($categoria) !== 'todos') {
-            $clips = array_values(array_filter($clips, function ($clip) use ($categoria) {
-                return strtolower($clip['categoria'] ?? '') === strtolower($categoria);
-            }));
+            $sql .= ' AND LOWER(c.nombre) = LOWER(:categoria)';
+            $parametros[':categoria'] = $categoria;
         }
 
         if ($tipo !== '' && in_array(strtolower($tipo), ['clip', 'post'], true)) {
-            $clips = array_values(array_filter($clips, function ($clip) use ($tipo) {
-                return strtolower($clip['tipo'] ?? '') === strtolower($tipo);
-            }));
+            $sql .= ' AND p.tipo = :tipo';
+            $parametros[':tipo'] = strtoupper($tipo);
         }
 
         if ($conImagen === '1' || $conImagen === 'true') {
-            $clips = array_values(array_filter($clips, function ($clip) {
-                return !empty($clip['tiene_imagen']);
-            }));
+            $sql .= " AND p.imagen_url IS NOT NULL AND p.imagen_url <> ''";
         } elseif ($conImagen === '0' || $conImagen === 'false') {
-            $clips = array_values(array_filter($clips, function ($clip) {
-                return empty($clip['tiene_imagen']);
-            }));
+            $sql .= " AND (p.imagen_url IS NULL OR p.imagen_url = '')";
         }
 
-        // Mostramos los más recientes primero
-        usort($clips, function ($a, $b) {
-            return (int)$b['id'] - (int)$a['id'];
-        });
+        $sql .= ' ORDER BY p.id_publicacion DESC';
 
-        return $clips;
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute($parametros);
+
+        return array_map(function ($fila) use ($idUsuarioActual) {
+            return $this->mapear($fila, $idUsuarioActual);
+        }, $stmt->fetchAll());
     }
 
     public function obtenerPorId($id, $idUsuarioActual = null) {
-        foreach ($this->obtenerTodos('', '', '', $idUsuarioActual) as $clip) {
-            if ((int)$clip['id'] === (int)$id) {
-                return $clip;
-            }
-        }
-        return null;
+        $stmt = $this->pdo->prepare($this->sqlBase() . ' AND p.id_publicacion = :id LIMIT 1');
+        $stmt->execute([':id' => (int) $id]);
+        $fila = $stmt->fetch();
+        return $fila ? $this->mapear($fila, $idUsuarioActual) : null;
     }
 
     public function crear($datos) {
-        $clips = $this->obtenerTodos();
-        $ultimoId = 0;
-        foreach ($clips as $clip) {
-            if ((int)$clip['id'] > $ultimoId) {
-                $ultimoId = (int)$clip['id'];
-            }
+        $idJuego = $this->idJuegoPorNombre($datos['juego'] ?? '');
+        if ($idJuego === null) {
+            throw new RuntimeException('Juego no permitido.');
         }
 
-        $videoUrl = $datos['video_url'] ?? '';
-        $imagenUrl = $datos['imagen_url'] ?? '';
-        $tipo = $datos['tipo'] ?? ($videoUrl !== '' ? 'clip' : 'post');
-        $tieneImagen = isset($datos['tiene_imagen']) ? (bool)$datos['tiene_imagen'] : ($imagenUrl !== '');
+        $idCategoria = $this->idCategoriaPorNombre(
+            $datos['categoria'] ?? (($datos['tipo'] ?? 'post') === 'clip' ? 'Clips' : 'Comunidad')
+        );
 
-        $nuevo = [
-            'id' => $ultimoId + 1,
-            'titulo' => $datos['titulo'],
-            'descripcion' => $datos['descripcion'],
-            'juego' => $datos['juego'],
-            'categoria' => $datos['categoria'] ?? ($tipo === 'clip' ? 'Clips' : 'Comunidad'),
-            'tipo' => $tipo,
-            'tiene_imagen' => $tieneImagen,
-            'autor' => $datos['autor'] ?? 'Gamer',
-            'autor_id' => isset($datos['autor_id']) ? (int)$datos['autor_id'] : null,
-            'video_url' => $videoUrl,
-            'imagen_url' => $imagenUrl,
-            'vistas' => 1,
-            'likes' => 0,
-            'likes_usuarios' => [],
-            'fecha_creacion' => date('Y-m-d')
-        ];
+        $videoUrl = trim((string) ($datos['video_url'] ?? ''));
+        $imagenUrl = trim((string) ($datos['imagen_url'] ?? ''));
+        $tipo = $videoUrl !== '' ? 'CLIP' : 'POST';
 
-        $clips[] = $nuevo;
-        return $this->guardarTodos($clips) ? $nuevo : null;
+        $stmt = $this->pdo->prepare(
+            'INSERT INTO publicaciones
+                (id_usuario, id_juego, id_categoria, titulo, descripcion, tipo,
+                 video_url, imagen_url, vistas, likes_count)
+             VALUES
+                (:id_usuario, :id_juego, :id_categoria, :titulo, :descripcion, :tipo,
+                 :video_url, :imagen_url, 1, 0)'
+        );
+
+        $stmt->execute([
+            ':id_usuario'   => $datos['autor_id'] ?? null,
+            ':id_juego'     => $idJuego,
+            ':id_categoria' => $idCategoria,
+            ':titulo'       => $datos['titulo'],
+            ':descripcion'  => $datos['descripcion'],
+            ':tipo'         => $tipo,
+            ':video_url'    => $videoUrl !== '' ? $videoUrl : null,
+            ':imagen_url'   => $imagenUrl !== '' ? $imagenUrl : null,
+        ]);
+
+        return $this->obtenerPorId((int) $this->pdo->lastInsertId());
     }
 
     public function actualizar($id, $datos) {
-        $clips = $this->obtenerTodos();
-        $actualizado = null;
-
-        foreach ($clips as &$clip) {
-            if ((int)$clip['id'] === (int)$id) {
-                $clip['titulo'] = $datos['titulo'];
-                $clip['descripcion'] = $datos['descripcion'];
-                $clip['juego'] = $datos['juego'];
-                $clip['categoria'] = $datos['categoria'] ?? $clip['categoria'];
-                if (!empty($datos['video_url'])) {
-                    $clip['video_url'] = $datos['video_url'];
-                    $clip['tipo'] = 'clip';
-                }
-                if (!empty($datos['imagen_url'])) {
-                    $clip['imagen_url'] = $datos['imagen_url'];
-                    $clip['tipo'] = 'post';
-                    $clip['tiene_imagen'] = true;
-                }
-                $actualizado = $clip;
-                break;
-            }
-        }
-
-        if ($actualizado === null) {
+        $actual = $this->obtenerPorId($id);
+        if (!$actual) {
             return null;
         }
 
-        return $this->guardarTodos($clips) ? $actualizado : false;
+        $idJuego = $this->idJuegoPorNombre($datos['juego'] ?? $actual['juego']);
+        if ($idJuego === null) {
+            throw new RuntimeException('Juego no permitido.');
+        }
+
+        $idCategoria = $this->idCategoriaPorNombre($datos['categoria'] ?? $actual['categoria']);
+
+        $videoUrl = trim((string) ($datos['video_url'] ?? ''));
+        $imagenUrl = trim((string) ($datos['imagen_url'] ?? ''));
+
+        $tipo = $actual['tipo'] === 'clip' ? 'CLIP' : 'POST';
+        $videoFinal = $actual['video_url'] !== '' ? $actual['video_url'] : null;
+        $imagenFinal = $actual['imagen_url'] !== '' ? $actual['imagen_url'] : null;
+
+        if ($videoUrl !== '') {
+            $tipo = 'CLIP';
+            $videoFinal = $videoUrl;
+            $imagenFinal = null;
+        } elseif ($imagenUrl !== '') {
+            $tipo = 'POST';
+            $imagenFinal = $imagenUrl;
+            $videoFinal = null;
+        }
+
+        $stmt = $this->pdo->prepare(
+            'UPDATE publicaciones
+                SET titulo = :titulo,
+                    descripcion = :descripcion,
+                    id_juego = :id_juego,
+                    id_categoria = :id_categoria,
+                    tipo = :tipo,
+                    video_url = :video_url,
+                    imagen_url = :imagen_url
+              WHERE id_publicacion = :id'
+        );
+
+        $stmt->execute([
+            ':titulo'       => $datos['titulo'],
+            ':descripcion'  => $datos['descripcion'],
+            ':id_juego'     => $idJuego,
+            ':id_categoria' => $idCategoria,
+            ':tipo'         => $tipo,
+            ':video_url'    => $videoFinal,
+            ':imagen_url'   => $imagenFinal,
+            ':id'           => (int) $id,
+        ]);
+
+        return $this->obtenerPorId($id);
     }
 
-    // Alterna 1 like por usuario: si ya dio like lo quita (-1), si no lo agrega (+1)
+    // Alterna 1 like por usuario usando el procedimiento transaccional sp_dar_like
     public function darLike($id, $idUsuario) {
-        $contenido = file_get_contents($this->archivoJson);
-        $clips = json_decode($contenido, true);
-        if (!is_array($clips)) {
+        if (!$this->obtenerPorId($id)) {
             return null;
         }
 
-        $idUsuario = (int)$idUsuario;
-        $actualizado = null;
-
-        foreach ($clips as &$clip) {
-            if ((int)$clip['id'] === (int)$id) {
-                $likesUsuarios = array_values(array_map('intval', $clip['likes_usuarios'] ?? []));
-
-                if (in_array($idUsuario, $likesUsuarios, true)) {
-                    $clip['likes_usuarios'] = array_values(array_filter($likesUsuarios, function ($uid) use ($idUsuario) {
-                        return $uid !== $idUsuario;
-                    }));
-                    $clip['likes'] = max(0, (int)($clip['likes'] ?? 0) - 1);
-                } else {
-                    $likesUsuarios[] = $idUsuario;
-                    $clip['likes_usuarios'] = $likesUsuarios;
-                    $clip['likes'] = (int)($clip['likes'] ?? 0) + 1;
-                }
-
-                $actualizado = $this->normalizar($clip, $idUsuario);
-                break;
+        try {
+            $stmt = $this->pdo->prepare('CALL sp_dar_like(?, ?, @p_accion)');
+            $stmt->execute([(int) $id, (int) $idUsuario]);
+            $stmt->closeCursor();
+        } catch (PDOException $e) {
+            if ($e->getCode() === '45000') {
+                return null;
             }
+            throw $e;
         }
 
-        if ($actualizado === null) {
-            return null;
-        }
-
-        return $this->guardarTodos($clips) ? $actualizado : false;
+        return $this->obtenerPorId($id, $idUsuario);
     }
 
     public function eliminar($id) {
-        $clips = $this->obtenerTodos();
-        $clipEliminado = null;
-
-        $filtrados = array_filter($clips, function ($clip) use ($id, &$clipEliminado) {
-            if ((int)$clip['id'] === (int)$id) {
-                $clipEliminado = $clip;
-                return false;
-            }
-            return true;
-        });
-
-        if ($clipEliminado === null) {
+        $eliminado = $this->obtenerPorId($id);
+        if (!$eliminado) {
             return null;
         }
 
-        return $this->guardarTodos($filtrados) ? $clipEliminado : false;
+        $stmt = $this->pdo->prepare('DELETE FROM publicaciones WHERE id_publicacion = :id');
+        $stmt->execute([':id' => (int) $id]);
+
+        return $stmt->rowCount() > 0 ? $eliminado : null;
     }
 }

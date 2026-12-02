@@ -4,6 +4,7 @@
  * correspondiente con fetch() y muestra toda la información detallada.
  */
 import { BASE_RUTA, obtenerTorneoPorId, obtenerClipPorId, darLikeClip, alternarInscripcionTorneo } from './api.js';
+import { crearPanelComentarios } from './comentarios.js';
 import {
     inicializarUIComun,
     requerirSesionUI,
@@ -17,7 +18,7 @@ import {
 } from './ui.js';
 
 document.addEventListener('DOMContentLoaded', async () => {
-    inicializarUIComun();
+    await inicializarUIComun();
 
     const contenedor = document.getElementById('contenedor-detalle');
     const encabezado = document.getElementById('detalle-encabezado');
@@ -97,8 +98,18 @@ document.addEventListener('DOMContentLoaded', async () => {
                         <button type="button" class="tarjeta-torneo__btn-detalle btn-like ${clip.usuario_dio_like ? 'activo' : ''}" id="btn-like-detalle">${clip.usuario_dio_like ? '♥ Te gusta' : '♡ Dar Me gusta'}</button>
                         <a href="clips.html" class="tarjeta-torneo__btn-detalle">← Volver al feed</a>
                     </div>
+
+                    <div id="contenedor-comentarios" class="detalle-comentarios"></div>
                 </article>
             `;
+
+            document.getElementById('contenedor-comentarios')?.appendChild(
+                crearPanelComentarios({
+                    publicacionId: clip.id,
+                    cantidadInicial: clip.comentarios_count,
+                    abierto: true
+                })
+            );
 
             document.getElementById('btn-like-detalle')?.addEventListener('click', async (e) => {
                 if (!requerirSesionUI('dar me gusta a un clip')) return;

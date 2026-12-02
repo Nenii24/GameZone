@@ -6,6 +6,7 @@
  */
 import { BASE_RUTA, obtenerClips, darLikeClip } from './api.js';
 import { inicializarUIComun, requerirSesionUI, escaparHtml, renderizarAvatarUsuario, formatearFecha } from './ui.js';
+import { crearPanelComentarios } from './comentarios.js';
 
 document.addEventListener('DOMContentLoaded', async () => {
     const usuario = await inicializarUIComun();
@@ -130,7 +131,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             `;
 
             tarjeta.addEventListener('click', (e) => {
-                if (e.target.closest('video, button, a')) return;
+                if (e.target.closest('video, button, a, .comentarios')) return;
                 window.location.href = `detalle.html?tipo=clip&id=${encodeURIComponent(item.id)}`;
             });
 
@@ -152,6 +153,11 @@ document.addEventListener('DOMContentLoaded', async () => {
                     btn.disabled = false;
                 }
             });
+
+            tarjeta.appendChild(crearPanelComentarios({
+                publicacionId: item.id,
+                cantidadInicial: item.comentarios_count
+            }));
 
             contenedorClips.appendChild(tarjeta);
         });

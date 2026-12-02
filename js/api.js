@@ -132,6 +132,26 @@ export function eliminarClip(id) {
     });
 }
 
+/* ==================== COMENTARIOS ==================== */
+
+export function obtenerComentarios(idPublicacion) {
+    return peticion(`comentarios.php?id_publicacion=${encodeURIComponent(idPublicacion)}`);
+}
+
+export function crearComentario(idPublicacion, contenido) {
+    return peticion('comentarios.php', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id_publicacion: idPublicacion, contenido })
+    });
+}
+
+export function eliminarComentario(id) {
+    return peticion(`comentarios.php?id=${encodeURIComponent(id)}`, {
+        method: 'DELETE'
+    });
+}
+
 /* ==================== AUTENTICACIÓN ==================== */
 
 export function obtenerSesion() {
