@@ -191,10 +191,16 @@ class UsuarioModel {
                 'INSERT IGNORE INTO usuario_generos (id_usuario, id_genero)
                  SELECT :id, id_genero FROM generos WHERE nombre = :nombre'
             );
+            $aliasGeneros = [
+                'battle-royale'  => 'battle royale',
+                'deportes-motor' => 'deportes',
+            ];
             foreach (($datos['generos'] ?? []) as $genero) {
+                $clave = strtolower(trim((string) $genero));
+                $nombreGenero = $aliasGeneros[$clave] ?? $clave;
                 $stmtGenero->execute([
                     ':id'     => $idUsuario,
-                    ':nombre' => strtolower(trim((string) $genero)),
+                    ':nombre' => $nombreGenero,
                 ]);
             }
         } catch (PDOException $e) {
@@ -225,8 +231,121 @@ class UsuarioModel {
     }
 
     public function eliminar($id) {
-        $stmt = $this->pdo->prepare('DELETE FROM usuarios WHERE id_usuario = :id');
-        $stmt->execute([':id' => (int) $id]);
-        return $stmt->rowCount() > 0;
+        $idUsuario = (int) $id;
+
+        $stmtUsuario = $this->pdo->prepare(
+            'SELECT avatar_url FROM usuarios WHERE id_usuario = :id LIMIT 1'
+        );
+        $stmtUsuario->execute([':id' => $idUsuario]);
+        $filaUsuario = $stmtUsuario->fetch();
+        if (!$filaUsuario) {
+            return false;
+        }
+
+        $stmtMedia = $this->pdo->prepare(
+            'SELECT video_url, imagen_url FROM publicaciones WHERE id_usuario = :id'
+        );
+        $stmtMedia->execute([':id' => $idUsuario]);
+        $publicacionesUsuario = $stmtMedia->fetchAll();
+
+        $stmtLikes = $this->pdo->prepare(
+            'SELECT DISTINCT l.id_publicacion
+               FROM publicacion_likes l
+              INNER JOIN publicaciones p ON p.id_publicacion = l.id_publicacion
+              WHERE l.id_usuario = :id1
+                AND (p.id_usuario IS NULL OR p.id_usuario <> :id2)'
+        );
+        $stmtLikes->execute([':id1' => $idUsuario, ':id2' => $idUsuario]);
+        $postsConLike = array_map('intval', $stmtLikes->fetchAll(PDO::FETCH_COLUMN));
+
+        $stmtTorneos = $this->pdo->prepare(
+            "SELECT DISTINCT id_torneo
+               FROM torneo_inscripciones
+              WHERE id_usuario = :id
+                AND estado = 'INSCRITO'"
+        );
+        $stmtTorneos->execute([':id' => $idUsuario]);
+        $torneosInscritos = array_map('intval', $stmtTorneos->fetchAll(PDO::FETCH_COLUMN));
+
+        $this->pdo->beginTransaction();
+        try {
+            $stmtDelPubs = $this->pdo->prepare(
+                'DELETE FROM publicaciones WHERE id_usuario = :id'
+            );
+            $stmtDelPubs->execute([':id' => $idUsuario]);
+
+            $stmtDelUser = $this->pdo->prepare(
+                'DELETE FROM usuarios WHERE id_usuario = :id'
+            );
+            $stmtDelUser->execute([':id' => $idUsuario]);
+            $eliminado = $stmtDelUser->rowCount() > 0;
+
+            if (!empty($postsConLike)) {
+                $stmtRecalc = $this->pdo->prepare(
+                    'UPDATE publicaciones
+                        SET likes_count = (
+                            SELECT COUNT(*) FROM publicacion_likes WHERE id_publicacion = :id1
+                        )
+                      WHERE id_publicacion = :id2'
+                );
+                foreach ($postsConLike as $idPub) {
+                    $stmtRecalc->execute([':id1' => $idPub, ':id2' => $idPub]);
+                }
+            }
+
+            if (!empty($torneosInscritos)) {
+                $stmtReabrir = $this->pdo->prepare(
+                    "UPDATE torneos
+                        SET estado = 'ABIERTO'
+                      WHERE id_torneo = :id1
+                        AND estado = 'LLENO'
+                        AND (
+                            SELECT COUNT(*)
+                              FROM torneo_inscripciones
+                             WHERE id_torneo = :id2 AND estado = 'INSCRITO'
+                        ) < cupos"
+                );
+                foreach ($torneosInscritos as $idTorneo) {
+                    $stmtReabrir->execute([':id1' => $idTorneo, ':id2' => $idTorneo]);
+                }
+            }
+
+            $this->pdo->commit();
+        } catch (Throwable $e) {
+            if ($this->pdo->inTransaction()) {
+                $this->pdo->rollBack();
+            }
+            throw $e;
+        }
+
+        if ($eliminado) {
+            $raiz = __DIR__ . '/../../';
+            $avatar = $filaUsuario['avatar_url'] ?? '';
+            if ($avatar !== '' && strpos($avatar, 'uploads/avatares/') === 0) {
+                $rutaAvatar = $raiz . $avatar;
+                if (is_file($rutaAvatar)) {
+                    @unlink($rutaAvatar);
+                }
+            }
+
+            foreach ($publicacionesUsuario as $pub) {
+                $video = $pub['video_url'] ?? '';
+                if ($video !== '' && strpos($video, 'uploads/videos/') === 0) {
+                    $rutaVideo = $raiz . $video;
+                    if (is_file($rutaVideo)) {
+                        @unlink($rutaVideo);
+                    }
+                }
+                $imagen = $pub['imagen_url'] ?? '';
+                if ($imagen !== '' && strpos($imagen, 'uploads/imagenes/') === 0) {
+                    $rutaImagen = $raiz . $imagen;
+                    if (is_file($rutaImagen)) {
+                        @unlink($rutaImagen);
+                    }
+                }
+            }
+        }
+
+        return $eliminado;
     }
 }

@@ -53,9 +53,9 @@
             "accion",
             "pelea"
         ],
-        "rol": "usuario",
+        "rol": "admin",
         "estado": "En partida",
-        "juego_actual": "Overwatch 2"
+        "juego_actual": "Overwatch"
     },
     {
         "id": 4,
@@ -75,5 +75,24 @@
         "rol": "usuario",
         "estado": "Desconectado",
         "juego_actual": "Fortnite"
+    },
+    {
+        "id": 5,
+        "nombre": "Diego",
+        "apellido": "Yepiz",
+        "edad": 22,
+        "nacionalidad": "Estados Unidos",
+        "sexo": "otro",
+        "gamertag": "Stormday3456",
+        "correo": "stormday345@gmail.com",
+        "password_hash": "$2y$12$4EgPd5qIjmrI9JQ1\/AuceuIuT2Ps1WGWmM7Vq4T3FQoyRdxzhuKAW",
+        "plataforma": "switch",
+        "generos": [
+            "battle-royale"
+        ],
+        "rol": "usuario",
+        "estado": "En línea",
+        "juego_actual": "Fornai",
+        "avatar_url": "uploads\/avatares\/avatar_u5_1796154176.webp"
     }
 ]

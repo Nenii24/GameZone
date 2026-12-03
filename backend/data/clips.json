@@ -1,26 +1,48 @@
 [
     {
-        "id": 7,
-        "titulo": "Jeje",
-        "descripcion": "Miku bonita",
+        "id": 8,
+        "titulo": "fgshjjs",
+        "descripcion": "aerhyhadery",
         "juego": "Overwatch",
         "categoria": "Clips",
         "tipo": "post",
         "tiene_imagen": true,
         "autor": "Acira",
+        "autor_id": 2,
+        "video_url": "",
+        "imagen_url": "uploads\/imagenes\/post_1796166395_a6cbcf41.png",
+        "vistas": 1,
+        "likes": 1,
+        "likes_usuarios": [
+            2
+        ],
+        "fecha_creacion": "2026-12-02",
+        "usuario_dio_like": false
+    },
+    {
+        "id": 7,
+        "titulo": "Lista para subir de rango esta temporada",
+        "descripcion": "Compartiendo captura antes de entrar a partidas competitivas en Overwatch.",
+        "juego": "Overwatch",
+        "categoria": "Comunidad",
+        "tipo": "post",
+        "tiene_imagen": true,
+        "autor": "Acira",
+        "autor_id": 2,
         "video_url": "",
         "imagen_url": "uploads\/imagenes\/post_1796080951_dc97a335.jpeg",
         "vistas": 1,
         "likes": 0,
         "fecha_creacion": "2026-12-01",
-        "likes_usuarios": []
+        "likes_usuarios": [],
+        "usuario_dio_like": false
     },
     {
         "id": 6,
-        "titulo": "Busco tim",
-        "descripcion": "Ola busco equipo de diamentes",
+        "titulo": "Busco escuadra competitiva (Rango Diamante)",
+        "descripcion": "Busco compañeros de soporte o tanque en rango Diamante para practicar rumbo al torneo semanal.",
         "juego": "Overwatch",
-        "categoria": "Clips",
+        "categoria": "Comunidad",
         "tipo": "post",
         "tiene_imagen": false,
         "autor": "Player#0001",
@@ -28,13 +50,15 @@
         "imagen_url": "",
         "vistas": 1,
         "likes": 17,
-        "fecha_creacion": "2026-11-28"
+        "fecha_creacion": "2026-11-28",
+        "likes_usuarios": [],
+        "usuario_dio_like": false
     },
     {
         "id": 5,
         "titulo": "Mi nueva skin favorita de Juno",
         "descripcion": "Les comparto esta captura de la temporada actual, quedó increíble el diseño en el mapa nuevo.",
-        "juego": "Overwatch 2",
+        "juego": "Overwatch",
         "categoria": "Destacados",
         "tipo": "post",
         "tiene_imagen": true,
@@ -43,13 +67,15 @@
         "imagen_url": "assets\/img\/overwatch-juno.jpeg",
         "vistas": 410,
         "likes": 89,
-        "fecha_creacion": "2026-10-22"
+        "fecha_creacion": "2026-10-22",
+        "likes_usuarios": [],
+        "usuario_dio_like": false
     },
     {
         "id": 4,
         "titulo": "¿Quién se arma escuadra para el torneo semanal?",
-        "descripcion": "Ando buscando 2 personas de soporte o tanque para practicar hoy a las 8 PM en Overwatch 2. Dejen su gamertag en Amigos.",
-        "juego": "Overwatch 2",
+        "descripcion": "Ando buscando 2 personas de soporte o tanque para practicar hoy a las 8 PM en Overwatch. Dejen su gamertag en Amigos.",
+        "juego": "Overwatch",
         "categoria": "Comunidad",
         "tipo": "post",
         "tiene_imagen": false,
@@ -59,7 +85,8 @@
         "vistas": 142,
         "likes": 28,
         "fecha_creacion": "2026-10-21",
-        "likes_usuarios": []
+        "likes_usuarios": [],
+        "usuario_dio_like": false
     },
     {
         "id": 3,
@@ -77,13 +104,14 @@
         "fecha_creacion": "2026-10-20",
         "likes_usuarios": [
             2
-        ]
+        ],
+        "usuario_dio_like": false
     },
     {
         "id": 2,
-        "titulo": "Overwatch 2 x LE SSERAFIM - Perfect Night",
-        "descripcion": "Cinemática especial de Overwatch 2 con LE SSERAFIM.",
-        "juego": "Overwatch 2",
+        "titulo": "Overwatch x LE SSERAFIM - Perfect Night",
+        "descripcion": "Cinemática especial de Overwatch con LE SSERAFIM.",
+        "juego": "Overwatch",
         "categoria": "Esports",
         "tipo": "clip",
         "tiene_imagen": false,
@@ -91,8 +119,12 @@
         "video_url": "uploads\/videos\/overwatch-le-sserafim.mp4",
         "imagen_url": "",
         "vistas": 2810,
-        "likes": 612,
-        "fecha_creacion": "2026-10-19"
+        "likes": 613,
+        "fecha_creacion": "2026-10-19",
+        "likes_usuarios": [
+            2
+        ],
+        "usuario_dio_like": false
     },
     {
         "id": 1,
@@ -108,6 +140,24 @@
         "vistas": 1520,
         "likes": 340,
         "fecha_creacion": "2026-10-18",
-        "likes_usuarios": []
+        "likes_usuarios": [],
+        "usuario_dio_like": false
+    },
+    {
+        "id": 9,
+        "titulo": "El beto busca novio",
+        "descripcion": "El beto busca novio",
+        "juego": "Overwatch",
+        "categoria": "Esports",
+        "tipo": "post",
+        "tiene_imagen": true,
+        "autor": "Acira",
+        "autor_id": 2,
+        "video_url": "",
+        "imagen_url": "uploads\/imagenes\/post_1796174146_2f7307d9.jpg",
+        "vistas": 1,
+        "likes": 0,
+        "likes_usuarios": [],
+        "fecha_creacion": "2026-12-02"
     }
 ]

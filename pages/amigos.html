@@ -4,16 +4,17 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>UltiHub - Amigos</title>
+    <title>UltiHub - Seguidos</title>
     <link rel="stylesheet" href="../css/style.css">
     <link href="https://fonts.cdnfonts.com/css/tahoma" rel="stylesheet">
     <link href="https://fonts.cdnfonts.com/css/helvetica-neue-5" rel="stylesheet">
 </head>
 
 <body class="modo-oscuro">
+    <a href="#contenido-principal" class="skip-link">Saltar al contenido principal</a>
     <header class="inicio" id="inicio">
         <div class="left">
-            <button class="btn-hamburguesa" id="btn-hamburguesa" aria-label="Abrir o cerrar menú" title="Menú">
+            <button type="button" class="btn-hamburguesa" id="btn-hamburguesa" aria-label="Abrir o cerrar menú" aria-expanded="false" aria-controls="menu-principal" title="Menú">
                 <span></span>
                 <span></span>
                 <span></span>
@@ -22,67 +23,68 @@
                 <img class="header__logo" src="../assets/img/logotipo-ultihub-sin-fondo.svg" alt="Logo UltiHub" width="130" loading="lazy">
             </a>
             <div>
-                <h1>Amigos Gamers</h1>
-                <h2>Encuentra compañeros de escuadra en UltiHub</h2>
+                <h1>Seguidos</h1>
+                <p class="header__subtitulo">Sigue a otros jugadores y mira su actividad en UltiHub</p>
             </div>
         </div>
 
         <div class="header__movil">
             <div id="acciones-sesion-movil">
-                <a href="login.html" class="header__login">Iniciar sesión</a>
+                <a href="login.html" class="header__login">Entrar</a>
+                <a href="registro.html" class="header__login header__btn-sec">Registro</a>
             </div>
         </div>
 
         <search class="right">
-            <input class="inicio__busqueda" size="40" type="text" id="busqueda-amigos" placeholder="Buscar gamertag o juego..." />
+            <input class="inicio__busqueda" size="40" type="search" id="busqueda-amigos" aria-label="Buscar jugadores seguidos o por gamertag y juego" placeholder="Buscar gamertag o juego..." />
             <div class="acciones-sesion" id="acciones-sesion">
-                <a href="login.html" class="inicio__btn">Iniciar sesión</a>
+                <a href="login.html" class="inicio__btn inicio__btn--primario">Iniciar sesión</a>
                 <a href="registro.html" class="inicio__btn">Registrarse</a>
             </div>
         </search>
     </header>
 
-    <nav class="barra-lateral" aria-label="Navegación principal">
+    <nav class="barra-lateral" id="menu-principal" aria-label="Navegación principal">
         <ul class="barra-lateral_menu">
             <li class="barra-lateral__item">
                 <a href="../index.html" title="Inicio">
-                    <img src="../assets/icons/hogar.svg" alt="Inicio">
+                    <img src="../assets/icons/hogar.svg" alt="" aria-hidden="true">
                     <span>Inicio</span>
                 </a>
             </li>
             <li class="barra-lateral__item">
                 <a href="torneos.html" title="Torneos">
-                    <img src="../assets/icons/trofeo.svg" alt="Torneos">
+                    <img src="../assets/icons/trofeo.svg" alt="" aria-hidden="true">
                     <span>Torneos</span>
                 </a>
             </li>
             <li class="barra-lateral__item">
                 <a href="clips.html" title="Clips">
-                    <img src="../assets/icons/video-camara-alt.svg" alt="Clips">
+                    <img src="../assets/icons/video-camara-alt.svg" alt="" aria-hidden="true">
                     <span>Clips</span>
                 </a>
             </li>
             <li class="barra-lateral__item barra-lateral__item--activo">
-                <a href="amigos.html" title="Amigos">
-                    <img src="../assets/icons/usuarios-alt.svg" alt="Amigos">
-                    <span>Amigos</span>
+                <a href="amigos.html" title="Seguidos" aria-current="page">
+                    <img src="../assets/icons/usuarios-alt.svg" alt="" aria-hidden="true">
+                    <span>Seguidos</span>
                 </a>
             </li>
             <li class="barra-lateral__item">
                 <a href="ajustes.html" title="Ajustes">
-                    <img src="../assets/icons/ajustes.svg" alt="Ajustes">
+                    <img src="../assets/icons/ajustes.svg" alt="" aria-hidden="true">
                     <span>Ajustes</span>
                 </a>
             </li>
         </ul>
     </nav>
 
-    <main>
+    <main id="contenido-principal">
         <!-- Vista cuando el usuario NO ha iniciado sesión -->
         <section class="amigos-sin-sesion" id="amigos-sin-sesion" style="display:none;">
             <div class="amigos-sin-sesion__card">
                 <h2>Inicia sesión para unirte a la comunidad de UltiHub</h2>
-                <p>Conecta con otros gamers, administra tu lista de amigos y mira a qué están jugando tus compañeros de escuadra.</p>
+                <p>Sigue a otros gamers, administra tu lista de seguidos y mira a qué están jugando.</p>
                 <div class="amigos-sin-sesion__acciones">
                     <a href="login.html" class="torneos-form__btn">Iniciar sesión</a>
                     <a href="registro.html" class="tarjeta-torneo__btn-detalle">Crear cuenta</a>
@@ -93,10 +95,10 @@
         <!-- Vista cuando el usuario SÍ tiene sesión iniciada -->
         <section class="torneos-api" id="amigos-contenido" style="display:none;">
             <div class="torneos-api__cabecera">
-                <h2 class="torneos-api__titulo" id="titulo-seccion-amigos">Mis Amigos</h2>
+                <h2 class="torneos-api__titulo" id="titulo-seccion-amigos">Seguidos</h2>
                 <div class="torneos-api__controles">
-                    <button type="button" class="torneos-api__btn-filtro activo" id="btn-ver-mis-amigos">Mis amigos (0)</button>
-                    <button type="button" class="torneos-api__btn-recargar" id="btn-explorar-gamers">Buscar jugadores</button>
+                    <button type="button" class="torneos-api__btn-filtro activo" id="btn-ver-mis-amigos" aria-pressed="true">Seguidos (0)</button>
+                    <button type="button" class="torneos-api__btn-filtro" id="btn-explorar-gamers" aria-pressed="false">Buscar jugadores</button>
                 </div>
             </div>
 
@@ -106,7 +108,7 @@
     </main>
 
     <footer>
-        <p>© GameZone / UltiHub 2026 - Proyecto Final de Programación Web - DASC</p>
+        <p>© UltiHub 2026 - Proyecto Final de Programación Web - DASC</p>
     </footer>
 
     <script src="../assets/vendor/sweetalert2.all.min.js" defer></script>

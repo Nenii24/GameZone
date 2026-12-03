@@ -11,6 +11,7 @@
 </head>
 
 <body class="modo-oscuro pagina-registro">
+    <a href="#contenido-principal" class="skip-link">Saltar al contenido principal</a>
     <header class="inicio" id="inicio">
         <div class="left">
             <a href="../index.html" title="Ir a Inicio">
@@ -18,27 +19,27 @@
             </a>
             <div>
                 <h1 id="detalle-encabezado">Detalle del elemento</h1>
-                <h2>Información completa obtenida desde la API</h2>
+                <p class="header__subtitulo">Consulta la información completa y participa</p>
             </div>
         </div>
 
         <div class="header__movil">
-            <a href="../index.html" class="header__login">Volver</a>
+            <a href="../index.html" class="header__login header__btn-sec" id="btn-volver-movil">Volver</a>
         </div>
 
         <div class="right registro-header__acciones">
-            <a href="../index.html" class="inicio__btn registro-btn-volver">← Volver al inicio</a>
+            <a href="../index.html" class="inicio__btn registro-btn-volver" id="btn-volver-header">← Volver</a>
         </div>
     </header>
 
-    <main class="registro-main">
+    <main class="registro-main" id="contenido-principal">
         <div class="detalle-contenedor" id="contenedor-detalle">
             <div class="torneos-api__cargando">⏳ Cargando información...</div>
         </div>
     </main>
 
     <footer>
-        <p>© GameZone / UltiHub 2026 - Proyecto Final de Programación Web - DASC</p>
+        <p>© UltiHub 2026 - Proyecto Final de Programación Web - DASC</p>
     </footer>
 
     <script src="../assets/vendor/sweetalert2.all.min.js" defer></script>

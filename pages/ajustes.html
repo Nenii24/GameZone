@@ -11,9 +11,10 @@
 </head>
 
 <body class="modo-oscuro">
+    <a href="#contenido-principal" class="skip-link">Saltar al contenido principal</a>
     <header class="inicio" id="inicio">
         <div class="left">
-            <button class="btn-hamburguesa" id="btn-hamburguesa" aria-label="Abrir o cerrar menú" title="Menú">
+            <button type="button" class="btn-hamburguesa" id="btn-hamburguesa" aria-label="Abrir o cerrar menú" aria-expanded="false" aria-controls="menu-principal" title="Menú">
                 <span></span>
                 <span></span>
                 <span></span>
@@ -23,70 +24,71 @@
             </a>
             <div>
                 <h1>Ajustes</h1>
-                <h2>Personaliza tu experiencia en UltiHub</h2>
+                <p class="header__subtitulo">Personaliza tu experiencia en UltiHub</p>
             </div>
         </div>
 
         <div class="header__movil">
             <div id="acciones-sesion-movil">
-                <a href="login.html" class="header__login">Iniciar sesión</a>
+                <a href="login.html" class="header__login">Entrar</a>
+                <a href="registro.html" class="header__login header__btn-sec">Registro</a>
             </div>
         </div>
 
         <div class="right registro-header__acciones">
             <div class="acciones-sesion" id="acciones-sesion">
-                <a href="login.html" class="inicio__btn">Iniciar sesión</a>
+                <a href="login.html" class="inicio__btn inicio__btn--primario">Iniciar sesión</a>
                 <a href="registro.html" class="inicio__btn">Registrarse</a>
             </div>
         </div>
     </header>
 
-    <nav class="barra-lateral" aria-label="Navegación principal">
+    <nav class="barra-lateral" id="menu-principal" aria-label="Navegación principal">
         <ul class="barra-lateral_menu">
             <li class="barra-lateral__item">
                 <a href="../index.html" title="Inicio">
-                    <img src="../assets/icons/hogar.svg" alt="Inicio">
+                    <img src="../assets/icons/hogar.svg" alt="" aria-hidden="true">
                     <span>Inicio</span>
                 </a>
             </li>
             <li class="barra-lateral__item">
                 <a href="torneos.html" title="Torneos">
-                    <img src="../assets/icons/trofeo.svg" alt="Torneos">
+                    <img src="../assets/icons/trofeo.svg" alt="" aria-hidden="true">
                     <span>Torneos</span>
                 </a>
             </li>
             <li class="barra-lateral__item">
                 <a href="clips.html" title="Clips">
-                    <img src="../assets/icons/video-camara-alt.svg" alt="Clips">
+                    <img src="../assets/icons/video-camara-alt.svg" alt="" aria-hidden="true">
                     <span>Clips</span>
                 </a>
             </li>
             <li class="barra-lateral__item">
-                <a href="amigos.html" title="Amigos">
-                    <img src="../assets/icons/usuarios-alt.svg" alt="Amigos">
-                    <span>Amigos</span>
+                <a href="amigos.html" title="Seguidos">
+                    <img src="../assets/icons/usuarios-alt.svg" alt="" aria-hidden="true">
+                    <span>Seguidos</span>
                 </a>
             </li>
             <li class="barra-lateral__item barra-lateral__item--activo">
-                <a href="ajustes.html" title="Ajustes">
-                    <img src="../assets/icons/ajustes.svg" alt="Ajustes">
+                <a href="ajustes.html" title="Ajustes" aria-current="page">
+                    <img src="../assets/icons/ajustes.svg" alt="" aria-hidden="true">
                     <span>Ajustes</span>
                 </a>
             </li>
         </ul>
     </nav>
 
-    <main>
+    <main id="contenido-principal">
         <!-- Sección de edición de perfil (solo visible si tienes sesión iniciada) -->
         <section class="torneos-form-card" id="card-editar-perfil" style="display:none; margin-top:0;">
             <h2 class="torneos-form-card__titulo">Editar mi perfil</h2>
-            <p class="torneos-form-card__subtitulo">Actualiza tu foto de perfil, Gamertag, plataforma o contraseña.</p>
+            <p class="torneos-form-card__subtitulo">Actualiza tu foto de perfil, Gamertag, plataforma o contraseña. Los campos con * son obligatorios.</p>
 
             <form class="torneos-form" id="form-editar-perfil" enctype="multipart/form-data" novalidate>
                 <div class="perfil-avatar-wrap">
                     <div class="perfil-avatar" id="preview-avatar"></div>
                     <div class="perfil-avatar-controles">
-                        <label for="perfil-avatar-input" class="tarjeta-torneo__btn-detalle" style="cursor:pointer; display:inline-block;">
+                        <label for="perfil-avatar-input" class="tarjeta-torneo__btn-detalle" style="cursor:pointer;">
                             Cambiar foto de perfil
                         </label>
                         <input type="file" id="perfil-avatar-input" name="avatar" accept="image/jpeg,image/png,image/webp" hidden>
@@ -96,12 +98,13 @@
 
                 <div class="torneos-form__grid">
                     <div class="torneos-form__campo">
-                        <label for="perfil-gamertag">Gamertag</label>
+                        <label for="perfil-gamertag">Gamertag *</label>
                         <input type="text" id="perfil-gamertag" name="gamertag" minlength="3" required>
+                        <small class="registro-ayuda">Mínimo 3 caracteres.</small>
                     </div>
 
                     <div class="torneos-form__campo">
-                        <label for="perfil-plataforma">Plataforma principal</label>
+                        <label for="perfil-plataforma">Plataforma principal *</label>
                         <select id="perfil-plataforma" name="plataforma" required>
                             <option value="pc">PC</option>
                             <option value="switch">Nintendo Switch</option>
@@ -119,12 +122,13 @@
                 <div class="torneos-form__grid">
                     <div class="torneos-form__campo">
                         <label for="perfil-pass-actual">Contraseña actual (solo si deseas cambiarla)</label>
-                        <input type="password" id="perfil-pass-actual" name="password_actual" placeholder="********">
+                        <input type="password" id="perfil-pass-actual" name="password_actual" autocomplete="current-password" placeholder="********">
                     </div>
 
                     <div class="torneos-form__campo">
                         <label for="perfil-pass-nueva">Nueva contraseña (opcional)</label>
-                        <input type="password" id="perfil-pass-nueva" name="password_nueva" placeholder="Mín. 8 caracteres, 1 número y 1 símbolo">
+                        <input type="password" id="perfil-pass-nueva" name="password_nueva" autocomplete="new-password" placeholder="********">
+                        <small class="registro-ayuda">Mínimo 8 caracteres, 1 número y 1 carácter especial.</small>
                     </div>
                 </div>
 
@@ -153,19 +157,19 @@
                 </button>
             </article>
 
-            <article class="ajustes-card">
+            <article class="ajustes-card" id="card-datos-locales" style="display:none;">
                 <h2>Datos locales</h2>
-                <p>Restablece tus torneos favoritos o tu lista local de amigos guardados en este navegador.</p>
+                <p>Restablece tus torneos favoritos o tu lista local de seguidos guardados en este navegador.</p>
                 <div class="detalle-acciones">
-                    <button type="button" class="tarjeta-torneo__btn-detalle" id="btn-limpiar-favoritos">Limpiar favoritos</button>
-                    <button type="button" class="tarjeta-torneo__btn-detalle" id="btn-limpiar-amigos">Restablecer amigos</button>
+                    <button type="button" class="btn-peligro-secundario" id="btn-limpiar-favoritos">Limpiar favoritos</button>
+                    <button type="button" class="btn-peligro-secundario" id="btn-limpiar-amigos">Restablecer seguidos</button>
                 </div>
             </article>
         </section>
     </main>
 
     <footer>
-        <p>© GameZone / UltiHub 2026 - Proyecto Final de Programación Web - DASC</p>
+        <p>© UltiHub 2026 - Proyecto Final de Programación Web - DASC</p>
     </footer>
 
     <script src="../assets/vendor/sweetalert2.all.min.js" defer></script>

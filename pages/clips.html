@@ -11,9 +11,10 @@
 </head>
 
 <body class="modo-oscuro">
+    <a href="#contenido-principal" class="skip-link">Saltar al contenido principal</a>
     <header class="inicio" id="inicio">
         <div class="left">
-            <button class="btn-hamburguesa" id="btn-hamburguesa" aria-label="Abrir o cerrar menú" title="Menú">
+            <button type="button" class="btn-hamburguesa" id="btn-hamburguesa" aria-label="Abrir o cerrar menú" aria-expanded="false" aria-controls="menu-principal" title="Menú">
                 <span></span>
                 <span></span>
                 <span></span>
@@ -23,61 +24,62 @@
             </a>
             <div>
                 <h1>Feed de Clips y Posts</h1>
-                <h2>Desliza las jugadas, capturas y publicaciones de la comunidad</h2>
+                <p class="header__subtitulo">Desliza las jugadas, capturas y publicaciones de la comunidad</p>
             </div>
         </div>
 
         <div class="header__movil">
             <div id="acciones-sesion-movil">
-                <a href="login.html" class="header__login">Iniciar sesión</a>
+                <a href="login.html" class="header__login">Entrar</a>
+                <a href="registro.html" class="header__login header__btn-sec">Registro</a>
             </div>
         </div>
 
         <search class="right">
-            <input class="inicio__busqueda" size="40" type="text" id="busqueda-clips" placeholder="Buscar clips, posts, juego o autor..." />
+            <input class="inicio__busqueda" size="40" type="search" id="busqueda-clips" aria-label="Buscar publicaciones por título, juego o autor" placeholder="Buscar clips, posts, juego o autor..." />
             <div class="acciones-sesion" id="acciones-sesion">
-                <a href="login.html" class="inicio__btn">Iniciar sesión</a>
+                <a href="login.html" class="inicio__btn inicio__btn--primario">Iniciar sesión</a>
                 <a href="registro.html" class="inicio__btn">Registrarse</a>
             </div>
         </search>
     </header>
 
-    <nav class="barra-lateral" aria-label="Navegación principal">
+    <nav class="barra-lateral" id="menu-principal" aria-label="Navegación principal">
         <ul class="barra-lateral_menu">
             <li class="barra-lateral__item">
                 <a href="../index.html" title="Inicio">
-                    <img src="../assets/icons/hogar.svg" alt="Inicio">
+                    <img src="../assets/icons/hogar.svg" alt="" aria-hidden="true">
                     <span>Inicio</span>
                 </a>
             </li>
             <li class="barra-lateral__item">
                 <a href="torneos.html" title="Torneos">
-                    <img src="../assets/icons/trofeo.svg" alt="Torneos">
+                    <img src="../assets/icons/trofeo.svg" alt="" aria-hidden="true">
                     <span>Torneos</span>
                 </a>
             </li>
             <li class="barra-lateral__item barra-lateral__item--activo">
-                <a href="clips.html" title="Clips">
-                    <img src="../assets/icons/video-camara-alt.svg" alt="Clips">
+                <a href="clips.html" title="Clips" aria-current="page">
+                    <img src="../assets/icons/video-camara-alt.svg" alt="" aria-hidden="true">
                     <span>Clips</span>
                 </a>
             </li>
             <li class="barra-lateral__item">
-                <a href="amigos.html" title="Amigos">
-                    <img src="../assets/icons/usuarios-alt.svg" alt="Amigos">
-                    <span>Amigos</span>
+                <a href="amigos.html" title="Seguidos">
+                    <img src="../assets/icons/usuarios-alt.svg" alt="" aria-hidden="true">
+                    <span>Seguidos</span>
                 </a>
             </li>
             <li class="barra-lateral__item">
                 <a href="ajustes.html" title="Ajustes">
-                    <img src="../assets/icons/ajustes.svg" alt="Ajustes">
+                    <img src="../assets/icons/ajustes.svg" alt="" aria-hidden="true">
                     <span>Ajustes</span>
                 </a>
             </li>
         </ul>
     </nav>
 
-    <main>
+    <main id="contenido-principal">
         <!-- Feed estilo red social (2 columnas en PC) -->
         <section class="feed-social-wrap">
             <div class="feed-social__cabecera">
@@ -105,12 +107,13 @@
                         </div>
                     </div>
 
-                    <!-- Botón cuadrado con signo '+' arriba a la derecha para crear publicación/clip -->
+                    <!-- Botón '+' arriba a la derecha para crear publicación/clip -->
                     <button type="button" class="btn-crear-cuadro" id="btn-ir-crear" title="Crear publicación o clip" aria-label="Crear publicación o clip">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                             <line x1="12" y1="5" x2="12" y2="19"></line>
                             <line x1="5" y1="12" x2="19" y2="12"></line>
                         </svg>
+                        <span>Publicar</span>
                     </button>
                 </div>
             </div>
@@ -123,7 +126,7 @@
     </main>
 
     <footer>
-        <p>© GameZone / UltiHub 2026 - Proyecto Final de Programación Web - DASC</p>
+        <p>© UltiHub 2026 - Proyecto Final de Programación Web - DASC</p>
     </footer>
 
     <script src="../assets/vendor/sweetalert2.all.min.js" defer></script>

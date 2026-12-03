@@ -13,10 +13,11 @@
 </head>
 
 <body class="modo-oscuro">
+    <a href="#contenido-principal" class="skip-link">Saltar al contenido principal</a>
     <!-- Cabecera global -->
     <header class="inicio" id="inicio">
         <div class="left">
-            <button class="btn-hamburguesa" id="btn-hamburguesa" aria-label="Abrir o cerrar menú" title="Menú">
+            <button type="button" class="btn-hamburguesa" id="btn-hamburguesa" aria-label="Abrir o cerrar menú" aria-expanded="false" aria-controls="menu-principal" title="Menú">
                 <span></span>
                 <span></span>
                 <span></span>
@@ -27,56 +28,57 @@
             </a>
             <div>
                 <h1>¡Bienvenido a UltiHub!</h1>
-                <h2>¿Listo para jugar y compartir?</h2>
+                <p class="header__subtitulo">¿Listo para jugar y compartir?</p>
             </div>
         </div>
 
         <div class="header__movil">
             <div id="acciones-sesion-movil">
-                <a href="pages/login.html" class="header__login">Iniciar sesión</a>
+                <a href="pages/login.html" class="header__login">Entrar</a>
+                <a href="pages/registro.html" class="header__login header__btn-sec">Registro</a>
             </div>
         </div>
 
         <search class="right">
-            <input class="inicio__busqueda" size="40" type="text" id="busqueda" placeholder="Buscar torneos o clips..." />
+            <input class="inicio__busqueda" size="40" type="search" id="busqueda" aria-label="Buscar torneos o publicaciones" placeholder="Buscar torneos o clips..." />
 
             <div class="acciones-sesion" id="acciones-sesion">
-                <a href="pages/login.html" class="inicio__btn">Iniciar sesión</a>
+                <a href="pages/login.html" class="inicio__btn inicio__btn--primario">Iniciar sesión</a>
                 <a href="pages/registro.html" class="inicio__btn">Registrarse</a>
             </div>
         </search>
     </header>
 
     <!-- Menú lateral responsivo (Inicio, Torneos, Clips, Amigos, Ajustes) -->
-    <nav class="barra-lateral" aria-label="Navegación principal">
+    <nav class="barra-lateral" id="menu-principal" aria-label="Navegación principal">
         <ul class="barra-lateral_menu">
             <li class="barra-lateral__item barra-lateral__item--activo">
-                <a href="index.html" title="Inicio">
-                    <img src="assets/icons/hogar.svg" alt="Inicio">
+                <a href="index.html" title="Inicio" aria-current="page">
+                    <img src="assets/icons/hogar.svg" alt="" aria-hidden="true">
                     <span>Inicio</span>
                 </a>
             </li>
             <li class="barra-lateral__item">
                 <a href="pages/torneos.html" title="Torneos">
-                    <img src="assets/icons/trofeo.svg" alt="Torneos">
+                    <img src="assets/icons/trofeo.svg" alt="" aria-hidden="true">
                     <span>Torneos</span>
                 </a>
             </li>
             <li class="barra-lateral__item">
                 <a href="pages/clips.html" title="Clips">
-                    <img src="assets/icons/video-camara-alt.svg" alt="Clips">
+                    <img src="assets/icons/video-camara-alt.svg" alt="" aria-hidden="true">
                     <span>Clips</span>
                 </a>
             </li>
             <li class="barra-lateral__item">
-                <a href="pages/amigos.html" title="Amigos">
-                    <img src="assets/icons/usuarios-alt.svg" alt="Amigos">
-                    <span>Amigos</span>
+                <a href="pages/amigos.html" title="Seguidos">
+                    <img src="assets/icons/usuarios-alt.svg" alt="" aria-hidden="true">
+                    <span>Seguidos</span>
                 </a>
             </li>
             <li class="barra-lateral__item">
                 <a href="pages/ajustes.html" title="Ajustes">
-                    <img src="assets/icons/ajustes.svg" alt="Ajustes">
+                    <img src="assets/icons/ajustes.svg" alt="" aria-hidden="true">
                     <span>Ajustes</span>
                 </a>
             </li>
@@ -84,38 +86,38 @@
     </nav>
 
     <!-- Contenido principal -->
-    <main>
+    <main id="contenido-principal">
         <!-- Torneo destacado -->
-        <article class="noticias-destacadas">
+        <article class="noticias-destacadas" id="torneo-destacado">
             <div class="noticias-destacadas__tag">Torneo Destacado</div>
 
             <div class="noticias-destacadas__contenido">
                 <div class="noticias-destacadas__imagen-container">
                     <div class="noticias-destacadas__placeholder-img">
-                        <img src="assets/img/over.jpg" alt="Overwatch Weekly Tournament">
+                        <img id="destacado-img" src="assets/img/over.jpg" alt="Overwatch Weekly Tournament">
                     </div>
                 </div>
 
                 <div class="noticias-destacadas__info">
-                    <h2 class="noticias-destacadas__titulo">Overwatch Weekly Tournament</h2>
-                    <p class="noticias-destacadas__subtitulo">Torneo semanal competitivo abierto a la comunidad</p>
+                    <h2 class="noticias-destacadas__titulo" id="destacado-titulo">Overwatch Weekly Tournament</h2>
+                    <p class="noticias-destacadas__subtitulo" id="destacado-subtitulo">Torneo semanal competitivo abierto a la comunidad</p>
 
                     <div class="noticias-destacadas__detalles">
                         <div class="noticias-destacadas__meta">
                             <div class="meta-item">
-                                <img class="meta-icon" src="assets/icons/lineas-de-calendario.svg" alt="Fecha" width="24" height="24">
-                                <time datetime="2026-10-21T15:00">21 Octubre - 15:00 hr</time>
+                                <img class="meta-icon" src="assets/icons/lineas-de-calendario.svg" alt="" aria-hidden="true" width="24" height="24">
+                                <time id="destacado-fecha" datetime="2026-12-06">6 de diciembre de 2026</time>
                             </div>
 
                             <div class="meta-item">
-                                <img class="meta-icon" src="assets/icons/usuarios-alt.svg" alt="Participantes" width="24" height="24">
-                                <span>20 cupos disponibles</span>
+                                <img class="meta-icon" src="assets/icons/usuarios-alt.svg" alt="" aria-hidden="true" width="24" height="24">
+                                <span id="destacado-cupos">20 cupos disponibles</span>
                             </div>
                         </div>
 
                         <div class="noticias-destacadas__plataformas">
                             <span class="plataformas-label">Plataformas:</span>
-                            <div class="plataformas-iconos">
+                            <div class="plataformas-iconos" id="destacado-plataformas">
                                 <img class="plat-icon" src="assets/icons/pc.svg" alt="PC" title="PC" width="24" height="24">
                                 <img class="plat-icon" src="assets/icons/xbox.svg" alt="Xbox" title="Xbox" width="24" height="24">
                                 <img class="plat-icon" src="assets/icons/play.svg" alt="PlayStation" title="PlayStation" width="24" height="24">
@@ -125,7 +127,7 @@
                     </div>
 
                     <div class="noticias-destacadas__accion">
-                        <a href="pages/detalle.html?tipo=torneo&id=1" class="noticias-destacadas__btn">Ver detalles e inscribirse</a>
+                        <a href="pages/detalle.html?tipo=torneo&id=1" id="destacado-enlace" class="noticias-destacadas__btn">Ver detalles e inscribirse</a>
                     </div>
                 </div>
             </div>
@@ -138,7 +140,7 @@
                 <div class="torneos-api__controles">
                     <button type="button" class="torneos-api__btn-filtro" id="btn-solo-favoritos">★ Favoritos (0)</button>
                     <button type="button" class="torneos-api__btn-recargar" id="btn-recargar-torneos" title="Recargar torneos">↻ Actualizar</button>
-                    <a href="pages/torneos.html" class="torneos-api__btn-recargar">Ver todos →</a>
+                    <a href="pages/torneos.html" class="torneos-api__enlace">Ver todos →</a>
                 </div>
             </div>
 
@@ -162,7 +164,7 @@
                             <button type="button" class="filtro-dropdown__opcion" data-filtro="post-texto" data-etiqueta="Filtrar: Solo texto">Posts solo texto</button>
                         </div>
                     </div>
-                    <a href="pages/clips.html" class="torneos-api__btn-recargar">Ir al feed completo →</a>
+                    <a href="pages/clips.html" class="torneos-api__enlace">Ir al feed completo →</a>
                 </div>
             </div>
 
@@ -174,7 +176,7 @@
     </main>
 
     <footer>
-        <p>© GameZone / UltiHub 2026 - Proyecto Final de Programación Web - DASC</p>
+        <p>© UltiHub 2026 - Proyecto Final de Programación Web - DASC</p>
     </footer>
 
     <script src="assets/vendor/sweetalert2.all.min.js" defer></script>

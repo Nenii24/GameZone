@@ -1,14 +1,17 @@
 /*
  * Lógica de la página de Ajustes y Edición de Perfil (pages/ajustes.html)
  * Muestra datos de la sesión activa, permite editar gamertag, foto de perfil (avatar),
- * plataforma y contraseña, además de alternar el tema y limpiar preferencias locales.
+ * plataforma y contraseña, alternar el tema y limpiar preferencias locales con confirmación.
  */
-import { BASE_RUTA, actualizarPerfil } from './api.js';
+import { BASE_RUTA, actualizarPerfil, cerrarSesion, eliminarMiCuenta } from './api.js';
 import {
     inicializarUIComun,
     actualizarBarraSesion,
     escaparHtml,
+    formatearNombrePlataforma,
     mostrarAlerta,
+    mostrarToast,
+    guardarMensajeFlash,
     guardarFavoritos,
     guardarAmigosGuardados
 } from './ui.js';
@@ -17,19 +20,89 @@ document.addEventListener('DOMContentLoaded', async () => {
     let usuario = await inicializarUIComun();
     const infoCuenta = document.getElementById('info-cuenta-ajustes');
     const cardPerfil = document.getElementById('card-editar-perfil');
+    const cardDatosLocales = document.getElementById('card-datos-locales');
+
+    if (cardDatosLocales) {
+        cardDatosLocales.style.display = usuario ? 'flex' : 'none';
+    }
 
     const renderizarInfoCuenta = (u) => {
         if (!infoCuenta) return;
         if (u) {
+            const rolLegible = u.rol === 'admin' ? 'Administrador' : 'Jugador';
+            const platLegible = formatearNombrePlataforma(u.plataforma || 'PC');
             infoCuenta.innerHTML = `
                 <ul class="tarjeta-torneo__detalles">
                     <li>Gamertag: <strong>${escaparHtml(u.gamertag)}</strong></li>
                     <li>Correo: <strong>${escaparHtml(u.correo)}</strong></li>
-                    <li>Rol: <strong>${escaparHtml(u.rol)}</strong></li>
-                    <li>Plataforma: <strong>${escaparHtml((u.plataforma || 'PC').toUpperCase())}</strong></li>
+                    <li>Rol: <strong>${escaparHtml(rolLegible)}</strong></li>
+                    <li>Plataforma: <strong>${escaparHtml(platLegible)}</strong></li>
                 </ul>
-                ${u.rol === 'admin' ? '<a href="admin.html" class="torneos-form__btn" style="text-align:center;margin-top:8px;">Ir al Panel de Administrador</a>' : ''}
+                <div class="detalle-acciones" style="margin-top:10px;">
+                    ${u.rol === 'admin' ? '<a href="admin.html" class="torneos-form__btn">Ir al Panel de Administrador</a>' : ''}
+                    <button type="button" class="tarjeta-torneo__btn-detalle" id="btn-cerrar-sesion-ajustes">Cerrar sesión</button>
+                    <button type="button" class="btn-peligro-secundario" id="btn-eliminar-cuenta">Eliminar mi cuenta</button>
+                </div>
             `;
+
+            document.getElementById('btn-cerrar-sesion-ajustes')?.addEventListener('click', async () => {
+                try {
+                    await cerrarSesion();
+                    guardarMensajeFlash('Sesión cerrada correctamente.', 'info');
+                    window.location.href = '../index.html';
+                } catch (err) {
+                    mostrarAlerta({ title: 'Error', text: err.message, confirmButtonText: 'Aceptar' });
+                }
+            });
+
+            document.getElementById('btn-eliminar-cuenta')?.addEventListener('click', async () => {
+                if (typeof Swal === 'undefined') return;
+
+                const resultado = await Swal.fire({
+                    title: '¿Eliminar tu cuenta permanentemente?',
+                    text: 'Esta acción no se puede deshacer. Se borrarán tu perfil y foto de UltiHub.',
+                    input: 'password',
+                    inputLabel: 'Confirma con tu contraseña actual *',
+                    inputPlaceholder: '********',
+                    inputAttributes: {
+                        autocomplete: 'current-password',
+                        'aria-label': 'Contraseña actual para confirmar eliminación'
+                    },
+                    showCancelButton: true,
+                    confirmButtonText: 'Sí, eliminar cuenta',
+                    cancelButtonText: 'Cancelar',
+                    showLoaderOnConfirm: true,
+                    buttonsStyling: false,
+                    customClass: {
+                        popup: 'ultihub-alerta',
+                        title: 'ultihub-alerta__titulo',
+                        htmlContainer: 'ultihub-alerta__texto',
+                        actions: 'ultihub-alerta__acciones',
+                        confirmButton: 'ultihub-alerta__btn-peligro',
+                        cancelButton: 'ultihub-alerta__btn-cancelar'
+                    },
+                    preConfirm: async (password) => {
+                        if (!password) {
+                            Swal.showValidationMessage('Ingresa tu contraseña actual para confirmar.');
+                            return false;
+                        }
+                        try {
+                            await eliminarMiCuenta(password);
+                            return true;
+                        } catch (err) {
+                            Swal.showValidationMessage(err.message || 'No se pudo eliminar la cuenta.');
+                            return false;
+                        }
+                    },
+                    allowOutsideClick: () => !Swal.isLoading()
+                });
+
+                if (resultado.isConfirmed) {
+                    localStorage.removeItem(`ultihub_amigos_u${u.id}`);
+                    guardarMensajeFlash('Tu cuenta ha sido eliminada.', 'info');
+                    window.location.href = '../index.html';
+                }
+            });
         } else {
             infoCuenta.innerHTML = `
                 <p>No has iniciado sesión todavía.</p>
@@ -60,16 +133,20 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         let urlPreviewTemp = null;
 
+        [inputGamertag, selectPlataforma, inputPassActual, inputPassNueva].forEach(el => {
+            el?.addEventListener('input', () => el.removeAttribute('aria-invalid'));
+            el?.addEventListener('change', () => el.removeAttribute('aria-invalid'));
+        });
+
         const pintarAvatar = (srcImagen, gamertag) => {
             if (srcImagen) {
-                previewAvatar.innerHTML = `<img src="${escaparHtml(srcImagen)}" alt="Foto de perfil">`;
+                previewAvatar.innerHTML = `<img src="${escaparHtml(srcImagen)}" alt="Foto de perfil de ${escaparHtml(gamertag)}">`;
             } else {
                 const inicial = (gamertag || 'U').trim().charAt(0).toUpperCase();
-                previewAvatar.innerHTML = `<span class="perfil-avatar--inicial">${escaparHtml(inicial)}</span>`;
+                previewAvatar.innerHTML = `<span class="perfil-avatar--inicial" aria-hidden="true">${escaparHtml(inicial)}</span>`;
             }
         };
 
-        // Precargamos los datos actuales del usuario
         inputGamertag.value = usuario.gamertag || '';
         selectPlataforma.value = (usuario.plataforma || 'pc').toLowerCase();
         inputActividad.value = usuario.juego_actual || '';
@@ -78,6 +155,16 @@ document.addEventListener('DOMContentLoaded', async () => {
         inputAvatar?.addEventListener('change', () => {
             const archivo = inputAvatar.files[0];
             if (!archivo) return;
+
+            const nombreLower = archivo.name.toLowerCase();
+            const esImgValida = ['image/jpeg', 'image/png', 'image/webp'].includes(archivo.type) ||
+                /\.(jpg|jpeg|png|webp)$/.test(nombreLower);
+            if (!esImgValida) {
+                mensajePerfil.textContent = '⚠️ Formato de foto no permitido. Usa JPG, PNG o WebP.';
+                mensajePerfil.className = 'torneos-form__mensaje torneos-form__mensaje--error';
+                inputAvatar.value = '';
+                return;
+            }
 
             if (archivo.size > 3 * 1024 * 1024) {
                 mensajePerfil.textContent = '⚠️ La foto de perfil no puede pesar más de 3 MB.';
@@ -97,6 +184,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             e.preventDefault();
             mensajePerfil.textContent = '';
             mensajePerfil.className = 'torneos-form__mensaje';
+            [inputGamertag, inputPassActual, inputPassNueva].forEach(el => el?.removeAttribute('aria-invalid'));
 
             const gamertag = inputGamertag.value.trim();
             const plataforma = selectPlataforma.value;
@@ -108,6 +196,8 @@ document.addEventListener('DOMContentLoaded', async () => {
             if (gamertag.length < 3) {
                 mensajePerfil.textContent = '⚠️ El Gamertag debe tener al menos 3 caracteres.';
                 mensajePerfil.className = 'torneos-form__mensaje torneos-form__mensaje--error';
+                inputGamertag.setAttribute('aria-invalid', 'true');
+                inputGamertag.focus();
                 return;
             }
 
@@ -116,11 +206,15 @@ document.addEventListener('DOMContentLoaded', async () => {
                 if (passActual === '') {
                     mensajePerfil.textContent = '⚠️ Ingresa tu contraseña actual para confirmar el cambio.';
                     mensajePerfil.className = 'torneos-form__mensaje torneos-form__mensaje--error';
+                    inputPassActual.setAttribute('aria-invalid', 'true');
+                    inputPassActual.focus();
                     return;
                 }
                 if (!regexPass.test(passNueva)) {
                     mensajePerfil.textContent = '⚠️ La nueva contraseña debe tener mínimo 8 caracteres, 1 número y 1 carácter especial.';
                     mensajePerfil.className = 'torneos-form__mensaje torneos-form__mensaje--error';
+                    inputPassNueva.setAttribute('aria-invalid', 'true');
+                    inputPassNueva.focus();
                     return;
                 }
             }
@@ -153,14 +247,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
                 mensajePerfil.textContent = '✅ Perfil actualizado correctamente.';
                 mensajePerfil.className = 'torneos-form__mensaje torneos-form__mensaje--exito';
-
-                mostrarAlerta({
-                    toast: true,
-                    position: 'bottom-end',
-                    title: '✅ Cambios de perfil guardados',
-                    showConfirmButton: false,
-                    timer: 2000
-                });
+                mostrarToast('Cambios de perfil guardados.');
             } catch (err) {
                 mensajePerfil.textContent = `⚠️ ${err.message}`;
                 mensajePerfil.className = 'torneos-form__mensaje torneos-form__mensaje--error';
@@ -171,24 +258,34 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
     }
 
-    document.getElementById('btn-limpiar-favoritos')?.addEventListener('click', () => {
-        guardarFavoritos([]);
-        mostrarAlerta({
-            title: 'Favoritos borrados',
-            text: 'Tu lista de torneos favoritos ha sido vaciada.',
-            confirmButtonText: 'Aceptar'
+    document.getElementById('btn-limpiar-favoritos')?.addEventListener('click', async () => {
+        const conf = await mostrarAlerta({
+            title: '¿Limpiar todos tus favoritos?',
+            text: 'Se quitarán todos los torneos guardados en tu lista de favoritos de este navegador.',
+            showCancelButton: true,
+            confirmButtonText: 'Sí, limpiar favoritos',
+            cancelButtonText: 'Cancelar'
         });
+        if (!conf.isConfirmed) return;
+
+        guardarFavoritos([]);
+        mostrarToast('Lista de favoritos vaciada.', 'info');
     });
 
-    document.getElementById('btn-limpiar-amigos')?.addEventListener('click', () => {
+    document.getElementById('btn-limpiar-amigos')?.addEventListener('click', async () => {
+        const conf = await mostrarAlerta({
+            title: '¿Restablecer tu lista de seguidos?',
+            text: 'Se eliminarán tus seguidos guardados localmente en este navegador.',
+            showCancelButton: true,
+            confirmButtonText: 'Sí, restablecer',
+            cancelButtonText: 'Cancelar'
+        });
+        if (!conf.isConfirmed) return;
+
         guardarAmigosGuardados([]);
         if (usuario) {
             localStorage.setItem(`ultihub_amigos_u${usuario.id}`, JSON.stringify([]));
         }
-        mostrarAlerta({
-            title: 'Lista de amigos vaciada',
-            text: 'Puedes volver a agregar jugadores desde la sección Amigos.',
-            confirmButtonText: 'Aceptar'
-        });
+        mostrarToast('Lista de seguidos restablecida.', 'info');
     });
 });

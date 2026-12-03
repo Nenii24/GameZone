@@ -11,6 +11,7 @@
 </head>
 
 <body class="modo-oscuro pagina-registro">
+    <a href="#contenido-principal" class="skip-link">Saltar al contenido principal</a>
     <header class="inicio" id="inicio">
         <div class="left">
             <a href="../index.html" title="Ir a Inicio">
@@ -18,12 +19,12 @@
             </a>
             <div>
                 <h1>Iniciar sesión</h1>
-                <h2>Accede a tu cuenta o al panel de administrador</h2>
+                <p class="header__subtitulo">Accede a tu cuenta o al panel de administrador</p>
             </div>
         </div>
 
         <div class="header__movil">
-            <a href="../index.html" class="header__login">Volver</a>
+            <a href="../index.html" class="header__login header__btn-sec">Volver</a>
         </div>
 
         <div class="right registro-header__acciones">
@@ -31,23 +32,23 @@
         </div>
     </header>
 
-    <main class="registro-main">
+    <main class="registro-main" id="contenido-principal">
         <section class="login-card">
             <div class="registro-card__encabezado">
                 <span class="registro-card__tag">Acceso UltiHub</span>
                 <h2>Bienvenido de vuelta</h2>
-                <p>Ingresa tus credenciales para continuar.</p>
+                <p>Ingresa tus credenciales para continuar. Los campos con * son obligatorios.</p>
             </div>
 
             <form class="torneos-form" id="form-login" novalidate>
                 <div class="registro-campo">
-                    <label for="login-correo">Correo electrónico</label>
-                    <input type="email" id="login-correo" name="correo" placeholder="correo@ultihub.com" required>
+                    <label for="login-correo">Correo electrónico *</label>
+                    <input type="email" id="login-correo" name="correo" autocomplete="email" placeholder="correo@ultihub.com" required>
                 </div>
 
                 <div class="registro-campo">
-                    <label for="login-password">Contraseña</label>
-                    <input type="password" id="login-password" name="password" placeholder="********" required>
+                    <label for="login-password">Contraseña *</label>
+                    <input type="password" id="login-password" name="password" autocomplete="current-password" placeholder="********" required>
                 </div>
 
                 <div class="torneos-form__mensaje" id="mensaje-login" aria-live="polite"></div>
@@ -55,20 +56,14 @@
                 <button type="submit" class="registro-btn-submit" id="btn-login" style="max-width:100%;">Entrar</button>
             </form>
 
-            <div class="login-demo-box">
-                <strong>Cuentas de prueba para la exposición:</strong><br>
-                Admin: <code>admin@ultihub.com</code> / <code>Admin123!</code><br>
-                Usuario: <code>diego@ultihub.com</code> / <code>Gamer123!</code>
-            </div>
-
-            <p style="text-align:center; font-size:0.9rem;">
-                ¿No tienes cuenta? <a href="registro.html" style="color:var(--color-acento-magenta); font-weight:700;">Regístrate aquí</a>
+            <p style="text-align:center; font-size:0.92rem;">
+                ¿No tienes cuenta? <a href="registro.html" class="enlace-acento">Regístrate aquí</a>
             </p>
         </section>
     </main>
 
     <footer>
-        <p>© GameZone / UltiHub 2026 - Proyecto Final de Programación Web - DASC</p>
+        <p>© UltiHub 2026 - Proyecto Final de Programación Web - DASC</p>
     </footer>
 
     <script src="../assets/vendor/sweetalert2.all.min.js" defer></script>

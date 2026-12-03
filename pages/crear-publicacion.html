@@ -11,6 +11,7 @@
 </head>
 
 <body class="modo-oscuro pagina-registro">
+    <a href="#contenido-principal" class="skip-link">Saltar al contenido principal</a>
     <header class="inicio" id="inicio">
         <div class="left">
             <a href="../index.html" title="Ir a Inicio">
@@ -18,45 +19,47 @@
             </a>
             <div>
                 <h1>Crear publicación</h1>
-                <h2>Publica solo texto o adjunta una imagen o video</h2>
+                <p class="header__subtitulo">Publica solo texto o adjunta una imagen o video</p>
             </div>
         </div>
 
         <div class="header__movil">
-            <a href="clips.html" class="header__login">Volver</a>
+            <a href="clips.html" class="header__login header__btn-sec" id="btn-volver-feed-movil">Volver</a>
         </div>
 
         <div class="right registro-header__acciones">
-            <a href="clips.html" class="inicio__btn registro-btn-volver">← Volver al feed</a>
+            <a href="clips.html" class="inicio__btn registro-btn-volver" id="btn-volver-feed">← Volver al feed</a>
         </div>
     </header>
 
-    <main class="registro-main">
+    <main class="registro-main" id="contenido-principal">
         <section class="registro-card" id="crear-contenido" style="display:none; max-width: 740px;">
             <div class="registro-card__encabezado">
                 <div class="crear-pub__estado-tipo">
                     <span class="registro-card__tag">Nueva publicación</span>
-                    <span class="badge-tipo badge-tipo--texto" id="badge-clasificacion">Post (Solo texto)</span>
                 </div>
                 <h2>¿Qué quieres compartir hoy?</h2>
-                <p>Por defecto crearás un Post de texto. Si adjuntas una imagen o video, la plataforma lo clasificará automáticamente.</p>
+                <p>Por defecto crearás un Post de texto. Si adjuntas una imagen o video, la plataforma lo clasificará automáticamente. Los campos con * son obligatorios.</p>
             </div>
 
             <form class="torneos-form" id="form-publicacion" enctype="multipart/form-data" novalidate>
                 <div class="torneos-form__grid">
                     <div class="torneos-form__campo">
-                        <label for="pub-titulo">Título</label>
-                        <input type="text" id="pub-titulo" name="titulo" placeholder="Ej. Busco equipo para ranked / Clutch épico" required>
+                        <label for="pub-titulo">Título *</label>
+                        <input type="text" id="pub-titulo" name="titulo" minlength="3" placeholder="Ej. Busco equipo para ranked / Clutch épico" required>
+                        <small class="registro-ayuda">Mínimo 3 caracteres.</small>
                     </div>
 
                     <div class="torneos-form__campo">
-                        <label for="pub-juego">Juego</label>
+                        <label for="pub-juego">Juego *</label>
                         <select id="pub-juego" name="juego" required>
                             <option value="">Selecciona un juego</option>
                             <option value="Fortnite">Fortnite</option>
                             <option value="Valorant">Valorant</option>
                             <option value="Rocket League">Rocket League</option>
                             <option value="Overwatch">Overwatch</option>
+                            <option value="League of Legends">League of Legends</option>
+                            <option value="Elden Ring">Elden Ring</option>
                         </select>
                     </div>
 
@@ -72,31 +75,24 @@
                 </div>
 
                 <div class="torneos-form__campo">
-                    <label for="pub-descripcion">Texto de la publicación</label>
-                    <textarea id="pub-descripcion" name="descripcion" rows="4" placeholder="Escribe aquí tu publicación o describe tu jugada..." required></textarea>
+                    <label for="pub-descripcion">Texto de la publicación *</label>
+                    <textarea id="pub-descripcion" name="descripcion" rows="4" minlength="5" placeholder="Escribe aquí tu publicación o describe tu jugada..." required></textarea>
+                    <small class="registro-ayuda">Mínimo 5 caracteres.</small>
                 </div>
 
-                <!-- Botón para elegir si se adjunta imagen o video (opcional) -->
+                <!-- Botón directo en 1 paso para adjuntar imagen o video (opcional) -->
                 <div class="crear-pub__adjunto">
-                    <button type="button" class="tarjeta-torneo__btn-detalle" id="btn-toggle-media">
-                        Agregar imagen o video (opcional)
+                    <button type="button" class="tarjeta-torneo__btn-detalle" id="btn-elegir-media">
+                        📎 Adjuntar imagen o video (opcional)
                     </button>
-
-                    <div class="crear-pub__panel-media" id="panel-media" style="display:none;">
-                        <p class="registro-ayuda">Elige el tipo de archivo que deseas adjuntar:</p>
-                        <div class="crear-pub__botones-media">
-                            <button type="button" class="tarjeta-torneo__btn-detalle" id="btn-elegir-imagen">Subir imagen (.jpg, .png, .webp)</button>
-                            <button type="button" class="tarjeta-torneo__btn-detalle" id="btn-elegir-video">Subir video (.mp4, .webm)</button>
-                        </div>
-                        <input type="file" id="input-imagen" accept="image/jpeg,image/png,image/webp" hidden>
-                        <input type="file" id="input-video" accept="video/mp4,video/webm" hidden>
-                    </div>
+                    <small class="registro-ayuda">Imagen JPG, PNG o WebP (máx. 5 MB) • Video MP4 o WebM (máx. 15 MB).</small>
+                    <input type="file" id="input-media" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" hidden>
 
                     <!-- Vista previa en vivo del archivo elegido -->
                     <div class="crear-pub__preview" id="preview-media" style="display:none;">
                         <div class="crear-pub__preview-cabecera">
                             <span id="preview-nombre"></span>
-                            <button type="button" class="btn-eliminar" id="btn-quitar-media">✕ Quitar archivo</button>
+                            <button type="button" class="btn-peligro-secundario" id="btn-quitar-media">✕ Quitar archivo</button>
                         </div>
                         <div id="preview-contenedor"></div>
                     </div>
@@ -105,7 +101,7 @@
                 <div class="torneos-form__mensaje" id="mensaje-publicacion" aria-live="polite"></div>
 
                 <div class="torneos-form__acciones" style="gap:10px;">
-                    <a href="clips.html" class="tarjeta-torneo__btn-detalle">Cancelar</a>
+                    <a href="clips.html" class="tarjeta-torneo__btn-detalle" id="btn-cancelar-pub">Cancelar</a>
                     <button type="submit" class="torneos-form__btn" id="btn-publicar">Publicar ahora</button>
                 </div>
             </form>
@@ -113,7 +109,7 @@
     </main>
 
     <footer>
-        <p>© GameZone / UltiHub 2026 - Proyecto Final de Programación Web - DASC</p>
+        <p>© UltiHub 2026 - Proyecto Final de Programación Web - DASC</p>
     </footer>
 
     <script src="../assets/vendor/sweetalert2.all.min.js" defer></script>

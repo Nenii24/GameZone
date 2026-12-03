@@ -2,11 +2,10 @@
  * Lógica de la página Crear Publicación (pages/crear-publicacion.html)
  * 1. Protege el acceso: solo usuarios con sesión iniciada pueden entrar.
  * 2. Por defecto publica solo texto (Post sin imagen).
- * 3. Permite abrir el selector de multimedia para subir una Imagen (Post con imagen)
- *    o un Video (Clip), mostrando vista previa y clasificación en vivo.
+ * 3. Permite adjuntar una imagen o video en 1 solo paso, validando peso y formato al instante.
  */
 import { subirClip } from './api.js';
-import { inicializarUIComun, mostrarAlerta } from './ui.js';
+import { inicializarUIComun, mostrarAlerta, guardarMensajeFlash } from './ui.js';
 import { validarPublicacion, clasificarArchivoLocal } from './validaciones.js';
 
 document.addEventListener('DOMContentLoaded', async () => {
@@ -18,20 +17,19 @@ document.addEventListener('DOMContentLoaded', async () => {
             text: 'Debes iniciar sesión para poder crear posts o subir clips en UltiHub.',
             confirmButtonText: 'Ir al login'
         });
-        window.location.href = 'login.html';
+        window.location.href = `login.html?redirect=${encodeURIComponent(`${window.location.pathname}${window.location.search}`)}`;
         return;
     }
 
     document.getElementById('crear-contenido').style.display = 'flex';
 
     const form = document.getElementById('form-publicacion');
-    const badgeClasificacion = document.getElementById('badge-clasificacion');
-    const btnToggleMedia = document.getElementById('btn-toggle-media');
-    const panelMedia = document.getElementById('panel-media');
-    const btnElegirImagen = document.getElementById('btn-elegir-imagen');
-    const btnElegirVideo = document.getElementById('btn-elegir-video');
-    const inputImagen = document.getElementById('input-imagen');
-    const inputVideo = document.getElementById('input-video');
+    const inputTitulo = document.getElementById('pub-titulo');
+    const selectJuego = document.getElementById('pub-juego');
+    const selectCategoria = document.getElementById('pub-categoria');
+    const inputDescripcion = document.getElementById('pub-descripcion');
+    const btnElegirMedia = document.getElementById('btn-elegir-media');
+    const inputMedia = document.getElementById('input-media');
     const previewMedia = document.getElementById('preview-media');
     const previewNombre = document.getElementById('preview-nombre');
     const previewContenedor = document.getElementById('preview-contenedor');
@@ -47,31 +45,24 @@ document.addEventListener('DOMContentLoaded', async () => {
         mensaje.className = texto ? `torneos-form__mensaje torneos-form__mensaje--${tipo}` : 'torneos-form__mensaje';
     };
 
+    const limpiarErroresCampos = () => {
+        [inputTitulo, selectJuego, inputDescripcion].forEach(el => el?.removeAttribute('aria-invalid'));
+    };
+
+    [inputTitulo, selectJuego, inputDescripcion].forEach(el => {
+        el?.addEventListener('input', () => el.removeAttribute('aria-invalid'));
+        el?.addEventListener('change', () => el.removeAttribute('aria-invalid'));
+    });
+
     const limpiarPreview = () => {
         if (urlPreviewActiva) {
             URL.revokeObjectURL(urlPreviewActiva);
             urlPreviewActiva = null;
         }
         archivoSeleccionado = null;
-        inputImagen.value = '';
-        inputVideo.value = '';
+        if (inputMedia) inputMedia.value = '';
         previewContenedor.innerHTML = '';
         previewMedia.style.display = 'none';
-        actualizarBadgeClasificacion();
-    };
-
-    // Actualiza en tiempo real la etiqueta según si hay texto, imagen o video
-    const actualizarBadgeClasificacion = () => {
-        const info = clasificarArchivoLocal(archivoSeleccionado);
-        badgeClasificacion.textContent = info.etiqueta;
-        badgeClasificacion.className = 'badge-tipo';
-        if (info.tipo === 'clip') {
-            badgeClasificacion.classList.add('badge-tipo--clip');
-        } else if (info.tieneImagen) {
-            badgeClasificacion.classList.add('badge-tipo--imagen');
-        } else {
-            badgeClasificacion.classList.add('badge-tipo--texto');
-        }
     };
 
     const manejarArchivoElegido = (archivo) => {
@@ -81,6 +72,18 @@ document.addEventListener('DOMContentLoaded', async () => {
         const info = clasificarArchivoLocal(archivo);
         if (info.tipo === 'invalido') {
             mostrarMensaje('⚠️ Formato no permitido. Usa imagen (.jpg, .png, .webp) o video (.mp4, .webm).', 'error');
+            limpiarPreview();
+            return;
+        }
+
+        if (info.tipo === 'clip' && archivo.size > 15 * 1024 * 1024) {
+            mostrarMensaje('⚠️ El video supera el límite permitido de 15 MB.', 'error');
+            limpiarPreview();
+            return;
+        }
+
+        if (info.tipo === 'post' && info.tieneImagen && archivo.size > 5 * 1024 * 1024) {
+            mostrarMensaje('⚠️ La imagen supera el límite permitido de 5 MB.', 'error');
             limpiarPreview();
             return;
         }
@@ -107,46 +110,67 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
 
         previewMedia.style.display = 'flex';
-        panelMedia.style.display = 'none';
-        actualizarBadgeClasificacion();
     };
 
-    btnToggleMedia?.addEventListener('click', () => {
-        const abierto = panelMedia.style.display !== 'none';
-        panelMedia.style.display = abierto ? 'none' : 'flex';
-    });
+    btnElegirMedia?.addEventListener('click', () => inputMedia?.click());
 
-    btnElegirImagen?.addEventListener('click', () => inputImagen.click());
-    btnElegirVideo?.addEventListener('click', () => inputVideo.click());
-
-    inputImagen?.addEventListener('change', () => {
-        if (inputImagen.files[0]) {
-            inputVideo.value = '';
-            manejarArchivoElegido(inputImagen.files[0]);
-        }
-    });
-
-    inputVideo?.addEventListener('change', () => {
-        if (inputVideo.files[0]) {
-            inputImagen.value = '';
-            manejarArchivoElegido(inputVideo.files[0]);
+    inputMedia?.addEventListener('change', () => {
+        if (inputMedia.files[0]) {
+            manejarArchivoElegido(inputMedia.files[0]);
         }
     });
 
     btnQuitarMedia?.addEventListener('click', limpiarPreview);
 
+    const hayCambiosSinGuardar = () => {
+        return Boolean(
+            inputTitulo.value.trim() ||
+            inputDescripcion.value.trim() ||
+            archivoSeleccionado
+        );
+    };
+
+    ['btn-cancelar-pub', 'btn-volver-feed', 'btn-volver-feed-movil'].forEach(id => {
+        const enlace = document.getElementById(id);
+        enlace?.addEventListener('click', async (e) => {
+            if (!hayCambiosSinGuardar()) return;
+            e.preventDefault();
+            const conf = await mostrarAlerta({
+                title: '¿Salir sin publicar?',
+                text: 'Se perderán los datos escritos en esta publicación.',
+                showCancelButton: true,
+                confirmButtonText: 'Sí, salir',
+                cancelButtonText: 'Seguir editando'
+            });
+            if (conf.isConfirmed) {
+                window.location.href = enlace.getAttribute('href') || 'clips.html';
+            }
+        });
+    });
+
     form?.addEventListener('submit', async (e) => {
         e.preventDefault();
         mostrarMensaje('', '');
+        limpiarErroresCampos();
 
-        const titulo = document.getElementById('pub-titulo').value.trim();
-        const juego = document.getElementById('pub-juego').value.trim();
-        const categoria = document.getElementById('pub-categoria').value;
-        const descripcion = document.getElementById('pub-descripcion').value.trim();
+        const titulo = inputTitulo.value.trim();
+        const juego = selectJuego.value.trim();
+        const categoria = selectCategoria.value;
+        const descripcion = inputDescripcion.value.trim();
 
         const error = validarPublicacion({ titulo, descripcion, juego }, archivoSeleccionado);
         if (error) {
             mostrarMensaje(`⚠️ ${error}`, 'error');
+            if (titulo.length < 3) {
+                inputTitulo.setAttribute('aria-invalid', 'true');
+                inputTitulo.focus();
+            } else if (!juego) {
+                selectJuego.setAttribute('aria-invalid', 'true');
+                selectJuego.focus();
+            } else if (descripcion.length < 5) {
+                inputDescripcion.setAttribute('aria-invalid', 'true');
+                inputDescripcion.focus();
+            }
             return;
         }
 
@@ -164,16 +188,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         try {
             const creada = await subirClip(formData);
-            const resumenTipo = creada.tipo === 'clip'
-                ? 'Clip (Video)'
-                : (creada.tiene_imagen ? 'Post con imagen' : 'Post de solo texto');
-
-            await mostrarAlerta({
-                title: '¡Publicación creada!',
-                text: `Se publicó "${creada.titulo}" clasificada automáticamente como: ${resumenTipo}.`,
-                confirmButtonText: 'Ir al feed'
-            });
-
+            guardarMensajeFlash(`¡Publicación "${creada.titulo}" publicada correctamente!`);
             window.location.href = 'clips.html';
         } catch (err) {
             mostrarMensaje(`⚠️ ${err.message}`, 'error');

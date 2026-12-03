@@ -2,6 +2,11 @@
 
 /* Funciones auxiliares globales para el backend MVC de UltiHub */
 
+@ini_set('display_errors', '0');
+if (ob_get_level() === 0) {
+    ob_start();
+}
+
 // Iniciamos la sesión de PHP solo si aún no está iniciada
 function iniciarSesionSegura() {
     if (session_status() === PHP_SESSION_NONE) {
@@ -11,6 +16,9 @@ function iniciarSesionSegura() {
 
 // Enviamos siempre respuestas en formato JSON con el código HTTP correspondiente
 function responder($datos, $codigo = 200) {
+    while (ob_get_level() > 0) {
+        ob_end_clean();
+    }
     http_response_code($codigo);
     header('Content-Type: application/json; charset=utf-8');
     echo json_encode($datos, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);

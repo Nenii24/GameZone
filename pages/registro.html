@@ -11,6 +11,7 @@
 </head>
 
 <body class="modo-oscuro pagina-registro">
+    <a href="#contenido-principal" class="skip-link">Saltar al contenido principal</a>
     <header class="inicio" id="inicio">
         <div class="left">
             <a href="../index.html" title="Ir a Inicio">
@@ -18,26 +19,27 @@
             </a>
             <div>
                 <h1>¡Únete a la comunidad!</h1>
-                <h2>Registra tus datos para acceder a la plataforma</h2>
+                <p class="header__subtitulo">Registra tus datos para acceder a la plataforma</p>
             </div>
         </div>
 
         <div class="header__movil">
-            <a href="../index.html" class="header__login">Volver</a>
+            <a href="login.html" class="header__login">Entrar</a>
+            <a href="../index.html" class="header__login header__btn-sec">Volver</a>
         </div>
 
         <div class="right registro-header__acciones">
-            <a href="login.html" class="inicio__btn registro-btn-volver">Iniciar sesión</a>
+            <a href="login.html" class="inicio__btn inicio__btn--primario registro-btn-volver">Iniciar sesión</a>
             <a href="../index.html" class="inicio__btn registro-btn-volver">← Volver al inicio</a>
         </div>
     </header>
 
-    <main class="registro-main">
+    <main class="registro-main" id="contenido-principal">
         <section class="registro-card">
             <div class="registro-card__encabezado">
                 <span class="registro-card__tag">Nueva Cuenta</span>
                 <h2>Formulario de registro</h2>
-                <p>Completa tu perfil gamer para participar en torneos y compartir clips.</p>
+                <p>Completa tu perfil gamer para participar en torneos y compartir clips. Los campos con * son obligatorios.</p>
             </div>
 
             <form class="registro-form" id="form-registro" novalidate>
@@ -46,24 +48,25 @@
                         <legend>Datos personales</legend>
 
                         <div class="registro-campo">
-                            <label for="nombre">Nombre</label>
-                            <input type="text" id="nombre" name="nombre" placeholder="Ingresa tu nombre" required>
+                            <label for="nombre">Nombre *</label>
+                            <input type="text" id="nombre" name="nombre" autocomplete="given-name" placeholder="Ingresa tu nombre" required>
                         </div>
 
                         <div class="registro-campo">
-                            <label for="apellido">Apellido</label>
-                            <input type="text" id="apellido" name="apellido" placeholder="Ingresa tu apellido" required>
+                            <label for="apellido">Apellido *</label>
+                            <input type="text" id="apellido" name="apellido" autocomplete="family-name" placeholder="Ingresa tu apellido" required>
                         </div>
 
                         <div class="registro-fila-doble">
                             <div class="registro-campo">
-                                <label for="edad">Edad</label>
-                                <input type="number" id="edad" name="edad" min="13" max="100" placeholder="13+" required>
+                                <label for="edad">Edad *</label>
+                                <input type="number" id="edad" name="edad" inputmode="numeric" min="13" max="100" placeholder="13+" required>
+                                <small class="registro-ayuda">Entre 13 y 100 años.</small>
                             </div>
 
                             <div class="registro-campo">
-                                <label for="nacionalidad">Nacionalidad</label>
-                                <input type="text" id="nacionalidad" name="nacionalidad" list="lista-paises" placeholder="Selecciona tu país">
+                                <label for="nacionalidad">Nacionalidad (opcional)</label>
+                                <input type="text" id="nacionalidad" name="nacionalidad" autocomplete="country-name" list="lista-paises" placeholder="Selecciona tu país">
                                 <datalist id="lista-paises">
                                     <option value="México">
                                     <option value="Estados Unidos">
@@ -76,7 +79,7 @@
                         </div>
 
                         <div class="registro-campo" id="sexo">
-                            <span class="registro-subtitulo">Sexo</span>
+                            <span class="registro-subtitulo">Sexo (opcional)</span>
                             <div class="registro-opciones">
                                 <label class="registro-opcion" for="sexo-m">
                                     <input type="radio" id="sexo-m" name="sexo" value="masculino">
@@ -98,18 +101,19 @@
                         <legend>Datos de la cuenta</legend>
 
                         <div class="registro-campo">
-                            <label for="gamertag">Gamertag</label>
-                            <input type="text" id="gamertag" name="gamertag" placeholder="Ej. ShadowPlayer#99" required>
+                            <label for="gamertag">Gamertag *</label>
+                            <input type="text" id="gamertag" name="gamertag" autocomplete="username" placeholder="Ej. ShadowPlayer#99" required>
+                            <small class="registro-ayuda">Mínimo 3 caracteres.</small>
                         </div>
 
                         <div class="registro-campo">
-                            <label for="correo">Correo electrónico</label>
-                            <input type="email" id="correo" name="correo" placeholder="correo@ejemplo.com" required>
+                            <label for="correo">Correo electrónico *</label>
+                            <input type="email" id="correo" name="correo" autocomplete="email" placeholder="correo@ejemplo.com" required>
                         </div>
 
                         <div class="registro-campo">
-                            <label for="password">Contraseña</label>
-                            <input type="password" id="password" name="password" placeholder="********" minlength="8" required>
+                            <label for="password">Contraseña *</label>
+                            <input type="password" id="password" name="password" autocomplete="new-password" placeholder="********" minlength="8" required>
                             <small class="registro-ayuda">Mínimo 8 caracteres, 1 número y 1 carácter especial.</small>
                         </div>
                     </fieldset>
@@ -118,7 +122,7 @@
                         <legend>Preferencia de Videojuegos</legend>
 
                         <div class="registro-campo">
-                            <label for="plataforma">Plataforma Principal</label>
+                            <label for="plataforma">Plataforma Principal *</label>
                             <select id="plataforma" name="plataforma" required>
                                 <option value="">Selecciona una opción</option>
                                 <option value="pc">PC</option>
@@ -130,32 +134,32 @@
                     </fieldset>
 
                     <fieldset class="registro-seccion" id="preferencia-generos">
-                        <legend>Géneros de videojuegos preferidos</legend>
+                        <legend>Géneros preferidos (opcional)</legend>
 
                         <div class="registro-opciones registro-opciones--grid">
-                            <label class="registro-opcion" for="gen-pelea">
-                                <input type="checkbox" id="gen-pelea" name="generos" value="pelea">
-                                <span>Pelea</span>
-                            </label>
                             <label class="registro-opcion" for="gen-shooter">
                                 <input type="checkbox" id="gen-shooter" name="generos" value="shooter">
-                                <span>Disparos</span>
+                                <span>Shooter táctico</span>
                             </label>
-                            <label class="registro-opcion" for="gen-rpg">
-                                <input type="checkbox" id="gen-rpg" name="generos" value="rpg">
-                                <span>RPG</span>
+                            <label class="registro-opcion" for="gen-battle-royale">
+                                <input type="checkbox" id="gen-battle-royale" name="generos" value="battle-royale">
+                                <span>Battle Royale</span>
                             </label>
-                            <label class="registro-opcion" for="gen-ritmo">
-                                <input type="checkbox" id="gen-ritmo" name="generos" value="ritmo">
-                                <span>Ritmo</span>
+                            <label class="registro-opcion" for="gen-hero-shooter">
+                                <input type="checkbox" id="gen-hero-shooter" name="generos" value="hero-shooter">
+                                <span>Hero Shooter</span>
+                            </label>
+                            <label class="registro-opcion" for="gen-deportes">
+                                <input type="checkbox" id="gen-deportes" name="generos" value="deportes-motor">
+                                <span>Deportes y Motor</span>
                             </label>
                             <label class="registro-opcion" for="gen-accion">
                                 <input type="checkbox" id="gen-accion" name="generos" value="accion">
-                                <span>Acción</span>
+                                <span>Acción competitiva</span>
                             </label>
-                            <label class="registro-opcion" for="gen-plataformeros">
-                                <input type="checkbox" id="gen-plataformeros" name="generos" value="plataformeros">
-                                <span>Plataformeros</span>
+                            <label class="registro-opcion" for="gen-cooperativo">
+                                <input type="checkbox" id="gen-cooperativo" name="generos" value="cooperativo">
+                                <span>Estrategia / Coop</span>
                             </label>
                         </div>
                     </fieldset>
@@ -167,11 +171,15 @@
                     <button type="submit" class="registro-btn-submit" id="btn-registrar">Registrarte</button>
                 </div>
             </form>
+
+            <p style="text-align:center; font-size:0.92rem;">
+                ¿Ya tienes cuenta? <a href="login.html" class="enlace-acento">Inicia sesión aquí</a>
+            </p>
         </section>
     </main>
 
     <footer>
-        <p>© GameZone / UltiHub 2026 - Proyecto Final de Programación Web - DASC</p>
+        <p>© UltiHub 2026 - Proyecto Final de Programación Web - DASC</p>
     </footer>
 
     <script src="../assets/vendor/sweetalert2.all.min.js" defer></script>

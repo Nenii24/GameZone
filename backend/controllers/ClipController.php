@@ -39,8 +39,8 @@ class ClipController {
             $usuario = requerirSesion();
             $this->darLike($usuario);
         } elseif ($metodo === 'DELETE') {
-            requerirAdmin();
-            $this->eliminar();
+            $usuario = requerirSesion();
+            $this->eliminar($usuario);
         } else {
             header('Allow: GET, POST, PUT, PATCH, DELETE');
             responder(['error' => 'Método no permitido.'], 405);
@@ -137,7 +137,6 @@ class ClipController {
         if (function_exists('finfo_open')) {
             $finfo = finfo_open(FILEINFO_MIME_TYPE);
             $mime = finfo_file($finfo, $archivo['tmp_name']);
-            finfo_close($finfo);
         }
 
         // Caso 2: Video -> Clasificado como Clip
@@ -280,15 +279,19 @@ class ClipController {
 
         $juegoValido = validarJuegoPermitido($juego);
         if (longitudTexto($titulo) < 3 || longitudTexto($descripcion) < 5 || $juegoValido === null) {
-            responder(['error' => 'Completa título (min 3), descripción (min 5) y elige un juego permitido (Fortnite, Valorant, Rocket League u Overwatch).'], 422);
+            responder(['error' => 'Completa título (min 3), descripción (min 5) y elige un juego del catálogo (' . implode(', ', obtenerJuegosPermitidos()) . ').'], 422);
         }
 
-        $actualizado = $this->modelo->actualizar($id, [
-            'titulo' => $titulo,
-            'descripcion' => $descripcion,
-            'juego' => $juegoValido,
-            'categoria' => $categoria
-        ]);
+        try {
+            $actualizado = $this->modelo->actualizar($id, [
+                'titulo' => $titulo,
+                'descripcion' => $descripcion,
+                'juego' => $juegoValido,
+                'categoria' => $categoria
+            ]);
+        } catch (RuntimeException $e) {
+            responder(['error' => $e->getMessage()], 422);
+        }
 
         if ($actualizado === null) {
             responder(['error' => 'Publicación no encontrada.'], 404);
@@ -311,10 +314,23 @@ class ClipController {
         responder($actualizado, 200);
     }
 
-    private function eliminar() {
+    private function eliminar($usuario) {
         $id = filter_var($_GET['id'] ?? null, FILTER_VALIDATE_INT);
         if ($id === false || $id === null) {
             responder(['error' => 'ID de publicación inválido.'], 400);
+        }
+
+        $actual = $this->modelo->obtenerPorId($id);
+        if (!$actual) {
+            responder(['error' => 'Publicación no encontrada.'], 404);
+        }
+
+        $esAdmin = ($usuario['rol'] ?? '') === 'admin';
+        $esAutorPorId = !empty($actual['autor_id']) && (int)$actual['autor_id'] === (int)($usuario['id'] ?? 0);
+        $esAutorPorNombre = strcasecmp(trim((string)($actual['autor'] ?? '')), trim((string)($usuario['gamertag'] ?? ''))) === 0;
+
+        if (!$esAdmin && !$esAutorPorId && !$esAutorPorNombre) {
+            responder(['error' => 'No tienes permiso para eliminar esta publicación.'], 403);
         }
 
         $eliminado = $this->modelo->eliminar($id);

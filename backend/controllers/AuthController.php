@@ -35,7 +35,7 @@ class AuthController {
             $entrada = $esMultipart ? $_POST : leerJsonEntrada();
 
             if (!is_array($entrada) || empty($entrada['accion'])) {
-                responder(['error' => 'Debes indicar una acción válida (login, registro, logout o actualizar_perfil).'], 400);
+                responder(['error' => 'Debes indicar una acción válida (login, registro, logout, actualizar_perfil o eliminar_cuenta).'], 400);
             }
 
             switch ($entrada['accion']) {
@@ -50,6 +50,9 @@ class AuthController {
                     break;
                 case 'actualizar_perfil':
                     $this->actualizarPerfil($entrada);
+                    break;
+                case 'eliminar_cuenta':
+                    $this->eliminarCuenta($entrada);
                     break;
                 default:
                     responder(['error' => 'Acción no reconocida.'], 400);
@@ -168,7 +171,6 @@ class AuthController {
         if (function_exists('finfo_open')) {
             $finfo = finfo_open(FILEINFO_MIME_TYPE);
             $mime = finfo_file($finfo, $archivo['tmp_name']);
-            finfo_close($finfo);
             if (!in_array($mime, ['image/jpeg', 'image/png', 'image/webp'], true)) {
                 responder(['error' => 'El archivo seleccionado no es una imagen válida.'], 422);
             }
@@ -258,6 +260,45 @@ class AuthController {
             'mensaje' => 'Perfil actualizado correctamente.',
             'usuario' => $actualizado
         ], 200);
+    }
+
+    private function eliminarCuenta($entrada) {
+        $sesion = requerirSesion();
+        $usuarioCompleto = $this->modelo->obtenerPorId($sesion['id']);
+        if (!$usuarioCompleto) {
+            responder(['error' => 'No se encontró tu cuenta de usuario.'], 404);
+        }
+
+        $password = $entrada['password'] ?? '';
+        if ($password === '') {
+            responder(['error' => 'Ingresa tu contraseña actual para confirmar la eliminación.'], 422);
+        }
+
+        if (!password_verify($password, $usuarioCompleto['password_hash'])) {
+            responder(['error' => 'La contraseña actual es incorrecta.'], 401);
+        }
+
+        if (($usuarioCompleto['rol'] ?? '') === 'admin') {
+            $otrosAdmins = array_filter($this->modelo->obtenerTodos(), function ($u) use ($sesion) {
+                return (int)$u['id'] !== (int)$sesion['id'] && ($u['rol'] ?? '') === 'admin';
+            });
+            if (count($otrosAdmins) === 0) {
+                responder(['error' => 'No puedes eliminar la única cuenta de administrador del sistema.'], 400);
+            }
+        }
+
+        if (!$this->modelo->eliminar($sesion['id'])) {
+            responder(['error' => 'No se pudo eliminar tu cuenta en el servidor.'], 500);
+        }
+
+        $_SESSION = [];
+        if (ini_get('session.use_cookies')) {
+            $params = session_get_cookie_params();
+            setcookie(session_name(), '', time() - 42000, $params['path'], $params['domain'], $params['secure'], $params['httponly']);
+        }
+        session_destroy();
+
+        responder(['mensaje' => 'Tu cuenta ha sido eliminada correctamente.'], 200);
     }
 
     private function logout() {

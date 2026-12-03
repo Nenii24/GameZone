@@ -15,7 +15,12 @@ async function peticion(endpoint, opciones = {}) {
         ...opciones
     };
 
-    const respuesta = await fetch(`${API_BASE}/${endpoint}`, config);
+    let respuesta;
+    try {
+        respuesta = await fetch(`${API_BASE}/${endpoint}`, config);
+    } catch (_) {
+        throw new Error('No se pudo conectar con el servidor. Verifica tu conexión a internet o que el servidor esté activo.');
+    }
 
     let datos = null;
     try {
@@ -25,8 +30,12 @@ async function peticion(endpoint, opciones = {}) {
     }
 
     if (!respuesta.ok) {
-        const mensaje = datos?.error || `Error HTTP ${respuesta.status} al comunicarse con el servidor.`;
+        const mensaje = datos?.error || 'Ocurrió un problema al procesar la solicitud en el servidor. Intenta nuevamente.';
         throw new Error(mensaje);
+    }
+
+    if (datos === null) {
+        throw new Error('La respuesta del servidor no tuvo un formato JSON válido.');
     }
 
     return datos;
@@ -187,6 +196,14 @@ export function actualizarPerfil(formData) {
     return peticion('auth.php', {
         method: 'POST',
         body: formData
+    });
+}
+
+export function eliminarMiCuenta(password) {
+    return peticion('auth.php', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ accion: 'eliminar_cuenta', password })
     });
 }
 

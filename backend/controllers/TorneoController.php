@@ -28,8 +28,8 @@ class TorneoController {
             requerirAdmin();
             $this->actualizar();
         } elseif ($metodo === 'POST') {
-            requerirAdmin();
-            $this->crear();
+            $admin = requerirAdmin();
+            $this->crear($admin);
         } elseif ($metodo === 'PATCH') {
             $usuario = requerirSesion();
             $this->alternarInscripcion($usuario);
@@ -66,7 +66,6 @@ class TorneoController {
         if (function_exists('finfo_open')) {
             $finfo = finfo_open(FILEINFO_MIME_TYPE);
             $mime = finfo_file($finfo, $archivo['tmp_name']);
-            finfo_close($finfo);
             $mimesPermitidos = ['image/jpeg', 'image/png', 'image/webp'];
             if (!in_array($mime, $mimesPermitidos, true)) {
                 responder(['error' => 'El archivo seleccionado no es una imagen válida.'], 422);
@@ -103,7 +102,7 @@ class TorneoController {
         }
         $juegoValido = validarJuegoPermitido($juego);
         if ($juegoValido === null) {
-            $errores[] = 'Juego no permitido. Solo se aceptan: Fortnite, Valorant, Rocket League y Overwatch.';
+            $errores[] = 'Juego no permitido. Elige uno del catálogo: ' . implode(', ', obtenerJuegosPermitidos()) . '.';
         }
         if ($fecha === '' || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $fecha)) {
             $errores[] = 'La fecha del torneo debe tener formato válido (AAAA-MM-DD).';
@@ -174,7 +173,7 @@ class TorneoController {
         responder($resultado, 200);
     }
 
-    private function crear() {
+    private function crear($admin = null) {
         $esMultipart = !empty($_POST) || !empty($_FILES);
         $entrada = $esMultipart ? $_POST : leerJsonEntrada();
 
@@ -183,12 +182,17 @@ class TorneoController {
         }
 
         $datosValidos = $this->validarDatosTorneo($entrada);
+        $datosValidos['creado_por'] = $admin['id'] ?? null;
         $rutaBanner = $this->guardarImagenBanner();
         if ($rutaBanner !== '') {
             $datosValidos['imagen'] = $rutaBanner;
         }
 
-        $creado = $this->modelo->crear($datosValidos);
+        try {
+            $creado = $this->modelo->crear($datosValidos);
+        } catch (RuntimeException $e) {
+            responder(['error' => $e->getMessage()], 422);
+        }
 
         if (!$creado) {
             responder(['error' => 'No se pudo guardar el torneo en el servidor.'], 500);
@@ -220,7 +224,11 @@ class TorneoController {
             $datosValidos['imagen'] = $rutaBanner;
         }
 
-        $actualizado = $this->modelo->actualizar($id, $datosValidos);
+        try {
+            $actualizado = $this->modelo->actualizar($id, $datosValidos);
+        } catch (RuntimeException $e) {
+            responder(['error' => $e->getMessage()], 422);
+        }
 
         if ($actualizado === null) {
             responder(['error' => 'Torneo no encontrado.'], 404);

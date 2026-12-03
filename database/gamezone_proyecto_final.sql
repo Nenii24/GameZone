@@ -157,7 +157,7 @@ CREATE TABLE publicaciones (
     fecha_actualizacion DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
 
     CONSTRAINT fk_pub_usuario FOREIGN KEY (id_usuario)
-        REFERENCES usuarios (id_usuario) ON DELETE SET NULL,
+        REFERENCES usuarios (id_usuario) ON DELETE CASCADE,
     CONSTRAINT fk_pub_juego FOREIGN KEY (id_juego)
         REFERENCES juegos (id_juego) ON DELETE RESTRICT,
     CONSTRAINT fk_pub_categoria FOREIGN KEY (id_categoria)

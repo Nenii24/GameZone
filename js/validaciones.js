@@ -4,7 +4,7 @@
  * Nota: El backend PHP también vuelve a validar todo por seguridad.
  */
 
-export const JUEGOS_PERMITIDOS = ['Fortnite', 'Valorant', 'Rocket League', 'Overwatch'];
+export const JUEGOS_PERMITIDOS = ['Fortnite', 'Valorant', 'Rocket League', 'Overwatch', 'League of Legends', 'Elden Ring'];
 
 export function validarJuegoPermitido(juego) {
     if (!juego) return false;
@@ -17,7 +17,7 @@ export function validarTorneo({ titulo, juego, fecha, cupos, plataforma }) {
         return 'El título del torneo debe tener al menos 3 caracteres.';
     }
     if (!validarJuegoPermitido(juego)) {
-        return 'Juego no permitido. Elige: Fortnite, Valorant, Rocket League u Overwatch.';
+        return `Juego no permitido. Elige: ${JUEGOS_PERMITIDOS.join(', ')}.`;
     }
     if (!fecha || !/^\d{4}-\d{2}-\d{2}$/.test(fecha.trim())) {
         return 'Selecciona una fecha válida para el torneo.';
@@ -40,7 +40,7 @@ export function validarClip({ titulo, descripcion, juego }, archivoVideo = null,
         return 'La descripción debe tener al menos 5 caracteres.';
     }
     if (!validarJuegoPermitido(juego)) {
-        return 'Juego no permitido. Elige: Fortnite, Valorant, Rocket League u Overwatch.';
+        return `Juego no permitido. Elige: ${JUEGOS_PERMITIDOS.join(', ')}.`;
     }
 
     if (requiereVideo && !archivoVideo) {
@@ -88,7 +88,7 @@ export function validarPublicacion({ titulo, descripcion, juego }, archivo = nul
         return 'El texto o descripción debe tener al menos 5 caracteres.';
     }
     if (!validarJuegoPermitido(juego)) {
-        return 'Juego no permitido. Elige: Fortnite, Valorant, Rocket League u Overwatch.';
+        return `Juego no permitido. Elige: ${JUEGOS_PERMITIDOS.join(', ')}.`;
     }
 
     if (archivo) {
@@ -118,6 +118,13 @@ export function validarLogin(correo, password) {
     return '';
 }
 
+export function obtenerCampoErrorLogin(correo, password) {
+    const regexCorreo = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!correo || !regexCorreo.test(correo.trim())) return 'login-correo';
+    if (!password || password.length < 6) return 'login-password';
+    return '';
+}
+
 export function validarRegistro({ nombre, apellido, edad, gamertag, correo, password, plataforma }) {
     if (!nombre || nombre.trim().length < 2) {
         return 'El nombre debe tener al menos 2 caracteres.';
@@ -143,5 +150,19 @@ export function validarRegistro({ nombre, apellido, edad, gamertag, correo, pass
     if (!plataforma || plataforma.trim() === '') {
         return 'Selecciona tu plataforma principal.';
     }
+    return '';
+}
+
+export function obtenerCampoErrorRegistro({ nombre, apellido, edad, gamertag, correo, password, plataforma }) {
+    if (!nombre || nombre.trim().length < 2) return 'nombre';
+    if (!apellido || apellido.trim().length < 2) return 'apellido';
+    const numEdad = Number(edad);
+    if (!Number.isInteger(numEdad) || numEdad < 13 || numEdad > 100) return 'edad';
+    if (!gamertag || gamertag.trim().length < 3) return 'gamertag';
+    const regexCorreo = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!correo || !regexCorreo.test(correo.trim())) return 'correo';
+    const regexPassword = /^(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}$/;
+    if (!password || !regexPassword.test(password)) return 'password';
+    if (!plataforma || plataforma.trim() === '') return 'plataforma';
     return '';
 }
