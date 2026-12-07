@@ -1,30 +1,3 @@
--- =====================================================================
--- PROYECTO FINAL - PROGRAMACIÓN WEB
--- Sistema: GameZone / UltiHub
--- Motor: MySQL 8.x / MariaDB 10.4+
--- =====================================================================
--- CONTENIDO OBLIGATORIO DEL PROYECTO:
---   A. Seguridad:
---      - Contraseñas con hash robusto (bcrypt/Argon2) generado en PHP.
---      - Datos privados cifrados con AES_ENCRYPT / AES_DECRYPT.
---   B. Programación en el servidor:
---      - 3 VISTAS (vw_perfil_publico, vw_resumen_torneos, vw_top_publicaciones)
---      - 3 PROCEDIMIENTOS (sp_registrar_usuario, sp_inscribir_torneo, sp_dar_like)
---      - 3 DISPARADORES (validación de publicaciones + auditoría de usuarios y torneos)
---      - TRANSACCIONES ACID dentro de los procedimientos y ejemplo manual.
---   C. Control de acceso:
---      - gamezone_admin  -> DDL / administración (solo despliegue).
---      - gamezone_app    -> SELECT, INSERT, UPDATE, DELETE + EXECUTE.
---      - Sin CREATE, ALTER, DROP, INDEX, GRANT ni SUPER para la aplicación.
--- =====================================================================
--- CREDENCIALES DE DEMOSTRACIÓN (hash bcrypt, NO texto plano):
---   admin@ultihub.com     / Admin123!
---   diego@ultihub.com     / Gamer123!
---   ceyla@ultihub.com     / Gamer123!
---   erandeni@ultihub.com  / Demo123!
--- La verificación real se hace en PHP con password_verify().
--- =====================================================================
-
 DROP DATABASE IF EXISTS gamezone;
 
 CREATE DATABASE gamezone
@@ -34,7 +7,7 @@ CREATE DATABASE gamezone
 USE gamezone;
 
 -- =====================================================================
--- 1. TABLA: USUARIOS
+-- 1. TABLA USUARIOS
 -- =====================================================================
 CREATE TABLE usuarios (
     id_usuario        INT AUTO_INCREMENT PRIMARY KEY,
@@ -62,15 +35,13 @@ CREATE TABLE usuarios (
     CONSTRAINT chk_usuarios_gamertag CHECK (CHAR_LENGTH(gamertag) >= 3),
     CONSTRAINT chk_usuarios_edad     CHECK (edad BETWEEN 13 AND 100),
     CONSTRAINT chk_usuarios_hash     CHECK (CHAR_LENGTH(password_hash) >= 60),
-    -- Solo bcrypt ($2...) o Argon2 ($argon...). Rechaza texto plano, MD5 y SHA1.
     CONSTRAINT chk_usuarios_algoritmo CHECK (
         LEFT(password_hash, 2) = '$2' OR LEFT(password_hash, 6) = '$argon'
     )
 ) ENGINE = InnoDB;
 
 -- =====================================================================
--- 2. TABLA: DATOS PRIVADOS DEL USUARIO (CIFRADOS CON AES)
---    Justificación: contacto y datos de pago para premios de torneos.
+-- 2. TABLA DATOS PRIVADOS DEL USUARIO
 -- =====================================================================
 CREATE TABLE datos_privados_usuario (
     id_dato_privado     INT AUTO_INCREMENT PRIMARY KEY,
@@ -86,7 +57,7 @@ CREATE TABLE datos_privados_usuario (
 ) ENGINE = InnoDB;
 
 -- =====================================================================
--- 3. TABLA: GÉNEROS (CATÁLOGO)
+-- 3. TABLA GÉNEROS
 -- =====================================================================
 CREATE TABLE generos (
     id_genero   TINYINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -95,7 +66,7 @@ CREATE TABLE generos (
 ) ENGINE = InnoDB;
 
 -- =====================================================================
--- 4. TABLA: USUARIO - GÉNERO (N:M)
+-- 4. TABLA USUARIO
 -- =====================================================================
 CREATE TABLE usuario_generos (
     id_usuario  INT NOT NULL,
@@ -108,7 +79,7 @@ CREATE TABLE usuario_generos (
 ) ENGINE = InnoDB;
 
 -- =====================================================================
--- 5. TABLA: JUEGOS (CATÁLOGO OFICIAL)
+-- 5. TABLA JUEGOS
 -- =====================================================================
 CREATE TABLE juegos (
     id_juego     SMALLINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -127,7 +98,7 @@ CREATE TABLE juegos (
 ) ENGINE = InnoDB;
 
 -- =====================================================================
--- 6. TABLA: CATEGORÍAS DE PUBLICACIONES
+-- 6. TABLA CATEGORÍAS DE PUBLICACIONES
 -- =====================================================================
 CREATE TABLE categorias (
     id_categoria TINYINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -138,7 +109,7 @@ CREATE TABLE categorias (
 ) ENGINE = InnoDB;
 
 -- =====================================================================
--- 7. TABLA: PUBLICACIONES (POSTS Y CLIPS)
+-- 7. TABLA PUBLICACIONES (POSTS Y CLIPS)
 -- =====================================================================
 CREATE TABLE publicaciones (
     id_publicacion      INT AUTO_INCREMENT PRIMARY KEY,
@@ -168,7 +139,7 @@ CREATE TABLE publicaciones (
 ) ENGINE = InnoDB;
 
 -- =====================================================================
--- 8. TABLA: LIKES (1 POR USUARIO Y PUBLICACIÓN)
+-- 8. TABLA LIKES
 -- =====================================================================
 CREATE TABLE publicacion_likes (
     id_publicacion INT NOT NULL,
@@ -183,9 +154,7 @@ CREATE TABLE publicacion_likes (
 ) ENGINE = InnoDB;
 
 -- =====================================================================
--- 8.1 TABLA: COMENTARIOS EN PUBLICACIONES
---     Relación 1:N con publicaciones y con usuarios. Al eliminar una
---     publicación o un usuario, sus comentarios se eliminan en cascada.
+-- 8.1 TABLA COMENTARIOS EN PUBLICACIONES
 -- =====================================================================
 CREATE TABLE comentarios (
     id_comentario       BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -207,7 +176,7 @@ CREATE TABLE comentarios (
 ) ENGINE = InnoDB;
 
 -- =====================================================================
--- 9. TABLA: TORNEOS
+-- 9. TABLA TORNEOS
 -- =====================================================================
 CREATE TABLE torneos (
     id_torneo           INT AUTO_INCREMENT PRIMARY KEY,
@@ -233,7 +202,7 @@ CREATE TABLE torneos (
 ) ENGINE = InnoDB;
 
 -- =====================================================================
--- 10. TABLA: INSCRIPCIONES A TORNEOS
+-- 10. TABLA INSCRIPCIONES A TORNEOS
 -- =====================================================================
 CREATE TABLE torneo_inscripciones (
     id_inscripcion     INT AUTO_INCREMENT PRIMARY KEY,
@@ -250,8 +219,7 @@ CREATE TABLE torneo_inscripciones (
 ) ENGINE = InnoDB;
 
 -- =====================================================================
--- 11. TABLA: BITÁCORA / AUDITORÍA
---     Alimentada por los DISPARADORES de trazabilidad.
+-- 11. TABLA BITÁCORA
 -- =====================================================================
 CREATE TABLE bitacora_eventos (
     id_bitacora      BIGINT AUTO_INCREMENT PRIMARY KEY,
@@ -272,7 +240,6 @@ CREATE TABLE bitacora_eventos (
 -- 12. CARGA INICIAL DE DATOS
 -- =====================================================================
 
--- 12.1 Catálogos
 INSERT INTO generos (nombre) VALUES
     ('shooter'),
     ('accion'),
@@ -297,7 +264,6 @@ INSERT INTO juegos (nombre, slug, genero, plataforma, precio) VALUES
     ('League of Legends', 'league-of-legends', 'MOBA', 'PC', 0.00),
     ('Elden Ring', 'elden-ring', 'RPG de Acción', 'PC / Consolas', 59.99);
 
--- 12.2 Usuarios (password_hash bcrypt generado con password_hash de PHP)
 INSERT INTO usuarios
     (nombre, apellido, edad, nacionalidad, sexo, gamertag, correo, password_hash, plataforma, rol, estado, juego_actual)
 VALUES
@@ -314,7 +280,6 @@ VALUES
      '$2y$10$o3ybCpMgDgMddIIixKqvuufcpgFnRCVYiC8FdmZuCVq8/XE9g2mku',
      'SWITCH', 'USUARIO', 'DESCONECTADO', 'Fortnite');
 
--- 12.3 Datos privados cifrados con AES (la clave debe venir de la app en producción)
 SET @clave = 'GameZone_AES_2026_Clave!';
 
 INSERT INTO datos_privados_usuario (id_usuario, telefono, direccion, cuenta_pago) VALUES
@@ -323,14 +288,14 @@ INSERT INTO datos_privados_usuario (id_usuario, telefono, direccion, cuenta_pago
     (3, AES_ENCRYPT('6123456789', @clave), AES_ENCRYPT('Colonia Centro 789, La Paz, BCS', @clave), AES_ENCRYPT('5500000000000004', @clave)),
     (4, AES_ENCRYPT('6124567890', @clave), AES_ENCRYPT('Colonia El Centenario 654, La Paz, BCS', @clave), NULL);
 
--- 12.4 Géneros por usuario
+-- Géneros por usuario
 INSERT INTO usuario_generos (id_usuario, id_genero) VALUES
     (1, 1), (1, 2),
     (2, 1), (2, 3),
     (3, 2), (3, 4),
     (4, 5), (4, 6);
 
--- 12.5 Publicaciones (likes_count inicia en 0 y se recalcula al final)
+-- Publicaciones
 INSERT INTO publicaciones
     (id_usuario, id_juego, id_categoria, titulo, descripcion, tipo, video_url, imagen_url, vistas)
 VALUES
@@ -350,7 +315,7 @@ VALUES
      'Les comparto esta captura de la temporada actual, quedó increíble el diseño.',
      'POST', NULL, 'assets/img/overwatch-juno.jpeg', 410);
 
--- 12.6 Likes de demostración
+-- Likes de demostración
 INSERT INTO publicacion_likes (id_publicacion, id_usuario) VALUES
     (1, 3), (1, 4),
     (2, 2), (2, 4),
@@ -358,7 +323,6 @@ INSERT INTO publicacion_likes (id_publicacion, id_usuario) VALUES
     (4, 3),
     (5, 2), (5, 3), (5, 4);
 
--- Recalculamos el contador para que coincida con la tabla de likes
 UPDATE publicaciones p
 LEFT JOIN (
     SELECT id_publicacion, COUNT(*) AS total
@@ -367,7 +331,7 @@ LEFT JOIN (
 ) l ON l.id_publicacion = p.id_publicacion
 SET p.likes_count = COALESCE(l.total, 0);
 
--- 12.7 Torneos
+-- Torneos
 INSERT INTO torneos
     (titulo, id_juego, descripcion, fecha, cupos, plataforma, premio, imagen_url, estado, creado_por)
 VALUES
@@ -384,13 +348,13 @@ VALUES
      'Torneo de Grieta del Invocador para escuadras universitarias.',
      '2027-01-15', 8, 'PC', 'Cofres Hextech + Skin épica', 'assets/img/overwatch-juno.jpeg', 'ABIERTO', 1);
 
--- 12.8 Inscripciones iniciales
+-- Inscripciones iniciales
 INSERT INTO torneo_inscripciones (id_torneo, id_usuario, estado) VALUES
     (1, 2, 'INSCRITO'),
     (1, 3, 'INSCRITO'),
     (2, 2, 'INSCRITO');
 
--- 12.9 Comentarios de demostración
+-- Comentarios de demostración
 INSERT INTO comentarios (id_publicacion, id_usuario, contenido, fecha_creacion) VALUES
     (1, 4, '¡Qué clip! Ese ace en la última ronda estuvo brutal.', '2026-11-28 20:15:00'),
     (1, 3, 'Bring It All nunca falla, ya lo guardé en favoritos.', '2026-11-28 21:02:00'),
@@ -404,7 +368,7 @@ INSERT INTO comentarios (id_publicacion, id_usuario, contenido, fecha_creacion) 
 -- 13. VISTAS
 -- =====================================================================
 
--- 13.1 Perfil público con conteo de publicaciones, likes y géneros
+-- Perfil público con conteo de publicaciones, likes y géneros
 CREATE OR REPLACE SQL SECURITY DEFINER VIEW vw_perfil_publico AS
 SELECT
     u.id_usuario,
@@ -431,7 +395,7 @@ SELECT
 FROM usuarios u
 WHERE u.activo = TRUE;
 
--- 13.2 Resumen de torneos con cupos disponibles y porcentaje de ocupación
+-- Resumen de torneos con cupos disponibles y porcentaje de ocupación
 CREATE OR REPLACE SQL SECURITY DEFINER VIEW vw_resumen_torneos AS
 SELECT
     t.id_torneo,
@@ -455,7 +419,7 @@ GROUP BY
     t.id_torneo, t.titulo, j.nombre, t.fecha, t.cupos,
     t.estado, t.plataforma, t.premio, t.imagen_url;
 
--- 13.3 Top de publicaciones con cálculo de engagement
+-- Top de publicaciones con cálculo de engagement
 CREATE OR REPLACE SQL SECURITY DEFINER VIEW vw_top_publicaciones AS
 SELECT
     p.id_publicacion,
@@ -475,7 +439,7 @@ INNER JOIN categorias c ON c.id_categoria = p.id_categoria
 WHERE p.activo = TRUE
 ORDER BY p.likes_count DESC, p.vistas DESC;
 
--- 13.4 Comentarios con datos del autor y de la publicación
+-- Comentarios con datos del autor y de la publicación
 CREATE OR REPLACE SQL SECURITY DEFINER VIEW vw_comentarios_publicacion AS
 SELECT
     c.id_comentario,
@@ -495,9 +459,8 @@ WHERE c.activo = TRUE;
 -- 14. PROCEDIMIENTOS ALMACENADOS
 -- =====================================================================
 
--- 14.1 Registro de usuario.
---      La contraseña llega YA hasheada desde PHP con password_hash().
---      El procedimiento valida duplicados y persiste el hash.
+-- La contraseña llega YA hasheada desde PHP con password_hash().
+-- El procedimiento valida duplicados y persiste el hash.
 DELIMITER //
 
 CREATE PROCEDURE sp_registrar_usuario(
@@ -569,9 +532,7 @@ END //
 
 DELIMITER ;
 
--- 14.2 Inscripción a torneo.
---      TRANSACCIÓN ACID que afecta 2 tablas:
---      torneo_inscripciones (INSERT/UPDATE) y torneos (estado = LLENO).
+-- Inscripción a torneo.
 DELIMITER //
 
 CREATE PROCEDURE sp_inscribir_torneo(
@@ -657,9 +618,7 @@ END //
 
 DELIMITER ;
 
--- 14.3 Like / unlike.
---      TRANSACCIÓN ACID que afecta 2 tablas:
---      publicacion_likes (INSERT/DELETE) y publicaciones (likes_count).
+-- Like / unlike
 DELIMITER //
 
 CREATE PROCEDURE sp_dar_like(
@@ -724,10 +683,8 @@ END //
 DELIMITER ;
 
 -- =====================================================================
--- 15. DISPARADORES (TRIGGERS)
+-- 15. TRIGGERS
 -- =====================================================================
-
--- 15.1 Integridad: un CLIP debe tener video y un POST no puede tener video.
 DELIMITER //
 
 CREATE TRIGGER trg_publicaciones_before_insert
@@ -747,7 +704,7 @@ END //
 
 DELIMITER ;
 
--- 15.2 Trazabilidad: auditoría de cambios de rol, estado o contraseña.
+-- Trazabilidad
 DELIMITER //
 
 CREATE TRIGGER trg_usuarios_after_update
@@ -779,7 +736,6 @@ END //
 
 DELIMITER ;
 
--- 15.3 Trazabilidad: auditoría de cambios de estado o cupos en torneos.
 DELIMITER //
 
 CREATE TRIGGER trg_torneos_after_update
@@ -800,7 +756,7 @@ END //
 
 DELIMITER ;
 
--- 15.4 Saneamiento: recorta espacios y rechaza comentarios demasiado cortos.
+-- Saneamiento
 DELIMITER //
 
 CREATE TRIGGER trg_comentarios_before_insert
@@ -821,25 +777,22 @@ DELIMITER ;
 -- 16. PRUEBAS DE FUNCIONAMIENTO
 -- =====================================================================
 
--- 16.1 Vistas
 SELECT * FROM vw_perfil_publico;
 SELECT * FROM vw_resumen_torneos;
 SELECT * FROM vw_top_publicaciones;
 SELECT * FROM vw_comentarios_publicacion LIMIT 5;
 
--- 16.2 Procedimiento con transacción: inscripción a torneo
+-- Procedimiento con transacción
 CALL sp_inscribir_torneo(3, 4, @mensaje_inscripcion);
 SELECT @mensaje_inscripcion AS resultado_inscripcion;
 
--- 16.3 Procedimiento con transacción: like / unlike
---      Se ejecuta dos veces (quitar y volver a dar) para demostrar el
---      comportamiento transaccional sin alterar los datos de demostración.
+-- Procedimiento con transacción: like / unlike
 CALL sp_dar_like(1, 3, @accion_like);
 SELECT @accion_like AS resultado_like;
 CALL sp_dar_like(1, 3, @accion_like);
 SELECT @accion_like AS resultado_like_restaurado;
 
--- 16.4 Procedimiento de registro (hash bcrypt recibido desde PHP)
+-- Procedimiento de registro
 CALL sp_registrar_usuario(
     'Nuevo', 'Jugador', 18, 'México', 'OTRO',
     'NewGamer#01', 'nuevo@ultihub.com',
@@ -848,21 +801,20 @@ CALL sp_registrar_usuario(
 );
 SELECT @id_nuevo AS id_nuevo, @mensaje_registro AS resultado_registro;
 
--- Limpiamos el usuario creado solo para la prueba anterior
 DELETE FROM usuarios WHERE correo = 'nuevo@ultihub.com';
 
--- 16.5 Disparador de auditoría
+-- Disparador de auditoría
 UPDATE usuarios SET estado = 'EN_PARTIDA' WHERE id_usuario = 2;
 SELECT * FROM bitacora_eventos ORDER BY id_bitacora DESC LIMIT 5;
 UPDATE usuarios SET estado = 'EN_LINEA' WHERE id_usuario = 2;
 
--- 16.6 Prueba del disparador de integridad (debe fallar; descomentar para probar)
+-- Prueba del disparador de integridad (debe fallar; descomentar para probar)
 -- INSERT INTO publicaciones
 --     (id_usuario, id_juego, id_categoria, titulo, descripcion, tipo, video_url)
 -- VALUES
 --     (2, 2, 1, 'Clip sin video', 'Este insert debe fallar por el trigger.', 'CLIP', NULL);
 
--- 16.7 Datos cifrados con AES
+-- Datos cifrados con AES
 SET @clave = 'GameZone_AES_2026_Clave!';
 SELECT
     id_usuario,
@@ -871,7 +823,7 @@ SELECT
     CAST(AES_DECRYPT(cuenta_pago, @clave) AS CHAR(30)) AS cuenta_pago
 FROM datos_privados_usuario;
 
--- 16.8 Limpieza de las pruebas: dejamos los datos de demostración intactos.
+-- Limpieza de las pruebas
 DELETE FROM torneo_inscripciones
  WHERE id_torneo = 3 AND id_usuario = 4;
 
@@ -886,7 +838,6 @@ SET p.likes_count = COALESCE(l.total, 0);
 -- =====================================================================
 -- 17. TRANSACCIÓN MANUAL DE EJEMPLO (ACID)
 -- =====================================================================
--- Demostración de ROLLBACK: el torneo debe conservar su estado original.
 START TRANSACTION;
 
 UPDATE torneos
@@ -899,7 +850,6 @@ SELECT id_torneo, estado
 FROM torneos
 WHERE id_torneo = 4;  -- Debe seguir en ABIERTO
 
--- Demostración de COMMIT: afecta 2 tablas y se confirma.
 START TRANSACTION;
 
 INSERT INTO bitacora_eventos
@@ -915,9 +865,6 @@ COMMIT;
 
 -- =====================================================================
 -- 18. CONTROL DE ACCESO (MÍNIMO PRIVILEGIO)
--- ---------------------------------------------------------------------
--- Ejecutar esta sección con un usuario administrador (root) durante
--- el despliegue. La aplicación web NUNCA debe conectarse como root.
 -- =====================================================================
 
 DROP USER IF EXISTS 'gamezone_admin'@'localhost';
@@ -967,6 +914,3 @@ FLUSH PRIVILEGES;
 SELECT user, host FROM mysql.user WHERE user IN ('gamezone_admin', 'gamezone_app');
 SHOW GRANTS FOR 'gamezone_app'@'localhost';
 
--- =====================================================================
--- FIN DEL SCRIPT
--- =====================================================================
